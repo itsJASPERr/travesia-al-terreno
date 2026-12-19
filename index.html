@@ -146,8 +146,12 @@
   .dialog-head { display: flex; justify-content: space-between; gap: 10px; }
   .dialog-head .icon-button { width: 32px; }
   .dialog-fields { display: grid; gap: 7px; margin-block: 16px; }
-  .dialog-fields label { display: grid; grid-template-columns: 9px minmax(0, 1fr) 112px; gap: 8px; align-items: center; font-size: .88rem; overflow-wrap: anywhere; }
-  .dialog-fields input { height: 36px; }
+  .split-row { display: grid; grid-template-columns: minmax(65px, 1fr) minmax(52px, 1.35fr) minmax(94px, 1fr); gap: 9px; align-items: center; font-size: .88rem; }
+  .split-party { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+  .split-range { width: 100%; min-width: 0; min-height: 36px; margin: 0; accent-color: var(--party-color); cursor: pointer; }
+  .split-range:disabled { cursor: default; }
+  .dialog-fields .field { min-height: 36px; height: auto; padding-inline: 7px; text-align: right; }
+  .dialog-fields .field::placeholder { color: var(--muted); opacity: 1; }
   .dialog-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; }
   .dialog-foot > div { display: flex; gap: 6px; }
   .plan-save-form { margin-top: 19px; }
@@ -277,7 +281,7 @@
 <dialog id="split-dialog" aria-labelledby="dialog-title">
   <form class="pad" id="split-form">
     <div class="dialog-head"><div><h2 id="dialog-title"></h2><p class="help" id="dialog-amount"></p></div><button class="icon-button" type="button" id="close-split" aria-label="Cancelar"></button></div>
-    <p class="help" style="margin-top: 11px">Dejá un aporte en blanco para repartir el saldo automáticamente.</p>
+    <p class="help" style="margin-top: 11px">Mové un deslizador para ajustar los demás aportes. Borrá un monto para que se calcule automáticamente y se muestre en gris.</p>
     <div id="dialog-fields" class="dialog-fields"></div>
     <p id="dialog-status" class="help" aria-live="polite"></p>
     <div class="dialog-foot"><button class="button" type="button" id="clear-split">Borrar aportes fijos</button><div><button class="button primary" type="submit">Aplicar reparto</button></div></div>
@@ -291,6 +295,7 @@
   const MAX_MONTHS = 120;
   const MAX_PARTIES = 50;
   const MAX_CENTS = 9_999_999_999_999;
+  const SPLIT_SLIDER_STEPS = 1000;
   const storageKey = 'planificador-terreno.demo.es-AR.v1';
   const savedPlanPrefix = `${storageKey}.saved.`;
   const colors = ['#547e60', '#bd7954', '#84846a', '#58768e', '#936d90', '#b39046', '#648d88', '#aa686a'];
@@ -422,6 +427,33 @@
     const [whole, decimals = ''] = cleaned.replaceAll('.', '').split(',');
     const cents = Number(whole) * 100 + Number(decimals.padEnd(2, '0'));
     return Number.isSafeInteger(cents) && cents <= maximum ? cents : null;
+  }
+
+  function formatAmountEdit(event) {
+    const input = event.target;
+    let text = input.value;
+    let caret = input.selectionStart ?? text.length;
+    if (!text.includes(',') && event.inputType === 'insertText' && event.data === '.') {
+      text = `${text.slice(0, caret - 1)},${text.slice(caret)}`;
+    } else if (!event.inputType || event.inputType === 'insertFromPaste' || event.inputType === 'insertFromDrop') {
+      const trimmed = text.trim();
+      caret -= text.length - text.trimStart().length;
+      text = /^\d*\.\d{1,2}$/.test(trimmed) ? trimmed.replace('.', ',') : trimmed;
+    }
+    if (!/^[\d.]*(?:,\d{0,2})?$/.test(text)) return;
+    const [integer, decimal] = text.replaceAll('.', '').split(',');
+    const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const formatted = decimal === undefined ? grouped : `${grouped},${decimal}`;
+    if (input.value === formatted) return;
+
+    const offset = text.slice(0, Math.max(0, caret)).replaceAll('.', '').length;
+    let position = 0;
+    for (let seen = 0; position < formatted.length && seen < offset; position++) {
+      if (formatted[position] !== '.') seen++;
+    }
+    if (event.inputType === 'deleteContentForward' && formatted[position] === '.') position++;
+    input.value = formatted;
+    input.setSelectionRange(position, position);
   }
 
   // Largest remainders keep each split exact to the cent.
@@ -628,11 +660,13 @@
     update();
   }
 
-  function readDraft() {
+  function renderSplitDraft(activeSlider = null) {
     const fixed = {};
     let invalid = false;
     let automatic = false;
-    $('dialog-fields').querySelectorAll('input').forEach((input, partyIndex) => {
+    const fields = $('dialog-fields');
+    const inputs = fields.querySelectorAll('[data-contribution]');
+    inputs.forEach((input, partyIndex) => {
       const empty = !input.value.trim();
       const cents = empty ? null : parseAmount(input.value);
       const valid = empty || cents !== null;
@@ -646,23 +680,54 @@
     });
     const amount = result.rows[editing].amount;
     const left = amount - sum(Object.values(fixed));
-    const message = invalid ? 'Ingresá un monto mayor o igual a cero, con hasta dos decimales.' : left < 0 ? `Los aportes superan el monto del pago por ${money(-left)}` : left && !automatic ? `Quedan ${money(left)} sin asignar. Dejá un aporte en blanco para repartir ese saldo automáticamente.` : `${money(left)} disponibles para el reparto automático`;
+    const message = invalid ? 'Ingresá un monto mayor o igual a cero, con hasta dos decimales.' : left < 0 ? `Los aportes superan el monto del pago por ${money(-left)}` : left && !automatic ? `Quedan ${money(left)} sin asignar. Dejá un aporte en blanco para repartir ese saldo automáticamente.` : left ? `${money(left)} disponibles para el reparto automático` : 'El reparto cubre el monto del pago.';
     const status = $('dialog-status');
     status.classList.toggle('error', invalid || left < 0 || (left > 0 && !automatic));
     setText(status, message);
+
+    splitShares = automatic
+      ? calculate({ ...plan, splits: { ...plan.splits, [editing]: fixed } }).rows[editing].shares
+      : plan.parties.map((party) => fixed[party.id] ?? 0);
+    fields.querySelectorAll('[data-split-range]').forEach((slider, index) => {
+      const share = money(splitShares[index]);
+      if (slider !== activeSlider) slider.value = amount ? Math.round(splitShares[index] / amount * SPLIT_SLIDER_STEPS) : 0;
+      slider.setAttribute('aria-valuetext', share);
+      inputs[index].placeholder = share;
+    });
     return { fixed, valid: !invalid && left >= 0 && (left === 0 || automatic) };
+  }
+
+  function adjustSplitWithSlider(slider) {
+    const index = Number(slider.dataset.splitRange);
+    if (splitGesture?.slider !== slider) splitGesture = { slider, shares: splitShares };
+    const amount = result.rows[editing].amount;
+    const selected = Math.round(amount * (slider.valueAsNumber / SPLIT_SLIDER_STEPS));
+    const weights = splitGesture.shares.map((share, partyIndex) => partyIndex === index ? 0 : share);
+    const recipients = sum(weights) ? weights : weights.map((_, partyIndex) => partyIndex === index ? 0 : 1);
+    const redistributed = divide(amount - selected, recipients);
+    redistributed[index] = selected;
+    $('dialog-fields').querySelectorAll('[data-contribution]').forEach((input, partyIndex) => {
+      input.value = money(redistributed[partyIndex]);
+    });
+    renderSplitDraft(slider);
   }
 
   function openSplit(index) {
     editing = index;
+    splitGesture = null;
+    const amount = result.rows[index].amount;
     setText($('dialog-title'), index ? `Reparto de la cuota ${index}` : 'Reparto de la seña');
-    setText($('dialog-amount'), `Monto del pago · ${money(result.rows[index].amount)}`);
+    setText($('dialog-amount'), `Monto del pago · ${money(amount)}`);
     $('dialog-fields').innerHTML = plan.parties.map((party, partyIndex) => {
       const fixed = plan.splits[index]?.[party.id];
-      return `<label><i class="dot" style="--party-color:${color(party)}"></i><span>${safe(partyName(party, partyIndex))}</span>
-        <input class="field" inputmode="decimal" autocomplete="off" placeholder="Automático" value="${fixed === undefined ? '' : money(fixed)}"></label>`;
+      const name = safe(partyName(party, partyIndex));
+      return `<div class="split-row" style="--party-color:${color(party)}">
+        <span class="split-party"><i class="dot" aria-hidden="true"></i><span>${name}</span></span>
+        <input class="split-range" type="range" min="0" max="${SPLIT_SLIDER_STEPS}" data-split-range="${partyIndex}" aria-label="Proporción del aporte de ${name}"${!amount || plan.parties.length === 1 ? ' disabled' : ''}>
+        <input class="field" data-contribution inputmode="decimal" autocomplete="off" aria-label="Monto del aporte de ${name}" value="${fixed === undefined ? '' : money(fixed)}">
+      </div>`;
     }).join('');
-    readDraft();
+    renderSplitDraft();
     $('split-dialog').showModal();
   }
 
@@ -670,6 +735,8 @@
   let namedPlans = null;
   let result;
   let editing = null;
+  let splitShares = [];
+  let splitGesture = null;
 
   $('minus').innerHTML = icon('minus');
   $('plus').innerHTML = icon('plus');
@@ -736,14 +803,21 @@
       setCount(Number(input.value));
     } else input.setAttribute('aria-invalid', 'true');
   });
-  $('price').addEventListener('input', (event) => amountInput(event.target, (amount) => { plan.price = amount; }));
-  $('deposit').addEventListener('input', (event) => amountInput(event.target, (amount) => { plan.deposit = amount; }));
+  $('price').addEventListener('input', (event) => {
+    formatAmountEdit(event);
+    amountInput(event.target, (amount) => { plan.price = amount; });
+  });
+  $('deposit').addEventListener('input', (event) => {
+    formatAmountEdit(event);
+    amountInput(event.target, (amount) => { plan.deposit = amount; });
+  });
   document.querySelector('main').addEventListener('focusout', finishEditing);
   document.querySelector('main').addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && event.target.matches('input')) event.target.blur();
   });
   $('schedule-rows').addEventListener('input', (event) => {
     const index = Number(event.target.dataset.amount);
+    formatAmountEdit(event);
     amountInput(event.target, (amount) => {
       if (index) plan.amounts[index] = amount;
       else plan.deposit = amount;
@@ -802,15 +876,30 @@
     event.target.value = '';
     update();
   });
-  $('dialog-fields').addEventListener('input', readDraft);
+  $('dialog-fields').addEventListener('input', (event) => {
+    if (event.target.matches('[data-split-range]')) {
+      adjustSplitWithSlider(event.target);
+    } else {
+      splitGesture = null;
+      formatAmountEdit(event);
+      renderSplitDraft();
+    }
+  });
+  $('dialog-fields').addEventListener('change', () => { splitGesture = null; });
+  $('dialog-fields').addEventListener('focusout', (event) => {
+    if (!event.target.matches('[data-contribution]')) return;
+    const amount = parseAmount(event.target.value);
+    if (amount !== null) event.target.value = money(amount);
+  });
   $('close-split').addEventListener('click', () => $('split-dialog').close());
   $('clear-split').addEventListener('click', () => {
-    $('dialog-fields').querySelectorAll('input').forEach((input) => { input.value = ''; });
-    readDraft();
+    splitGesture = null;
+    $('dialog-fields').querySelectorAll('[data-contribution]').forEach((input) => { input.value = ''; });
+    renderSplitDraft();
   });
   $('split-form').addEventListener('submit', (event) => {
     event.preventDefault();
-    const { fixed, valid } = readDraft();
+    const { fixed, valid } = renderSplitDraft();
     if (!valid) return;
     plan.splits[editing] = fixed;
     $('split-dialog').close();

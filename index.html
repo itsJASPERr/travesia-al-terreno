@@ -112,6 +112,32 @@
   .button .icon { width: 15px; height: 15px; }
   .primary { background: var(--pine); border-color: var(--pine); color: #fffef8; }
   .primary:hover:not(:disabled) { background: #355848; border-color: #355848; }
+  .payment-chart { --chart-height: 242px; --chart-running: #315c85; --chart-unassigned: #d9ded5; }
+  .payment-chart .card-head { flex-wrap: wrap; align-items: baseline; }
+  .chart-summary, .chart-legend, .chart-breakdown { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; font-size: .77rem; }
+  .chart-summary, .chart-legend { color: var(--muted); }
+  .chart-summary strong, .chart-breakdown b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .chart-legend { margin-block: 12px 6px; }
+  .chart-legend > span, .chart-breakdown > span { display: inline-flex; align-items: center; min-width: 0; gap: 5px; overflow-wrap: anywhere; }
+  .chart-line-key { display: inline-block; width: 14px; height: 2px; flex: 0 0 14px; background: var(--chart-running); }
+  .chart-excess-key { background: var(--error); }
+  .chart-axis-head { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: .73rem; }
+  .chart-axis-head > :last-child, .chart-axis[data-scale="running"], .chart-running-detail { color: var(--chart-running); }
+  .chart-frame { display: grid; grid-template-columns: 46px minmax(0, 1fr) 46px; gap: 6px; }
+  .chart-axis { position: relative; height: var(--chart-height); font-size: .71rem; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .chart-axis span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
+  .chart-axis[data-scale="running"] span { right: auto; left: 0; }
+  .chart-scroll { min-width: 0; overflow-x: auto; }
+  .chart-track { position: relative; min-width: max(100%, calc(var(--period-count) * var(--period-width, 31px))); height: var(--chart-height); }
+  .chart-track canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .chart-periods { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--period-count), minmax(0, 1fr)); }
+  .chart-period { min-width: 0; padding: 0 2px 2px; border: 0; background: transparent; display: flex; align-items: end; justify-content: center; font-size: .72rem; color: var(--muted); }
+  .chart-period span { padding-inline: 3px; border-radius: 5px; }
+  .chart-period[data-selected="true"] span { background: var(--pale); color: var(--pine); font-weight: 700; }
+  .chart-period:focus-visible { outline: none; }
+  .chart-period:focus-visible span { outline: 2px solid var(--green); outline-offset: 1px; }
+  .chart-detail { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 9px 12px; margin-top: 8px; background: #f5f7ef; border-radius: 9px; font-size: .78rem; }
+  .chart-detail strong { font-variant-numeric: tabular-nums; }
   .schedule .card-head { padding: 22px 24px 17px; }
   .table-scroll { overflow-x: auto; }
   table { width: 100%; text-align: left; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -208,7 +234,8 @@
     .dashboard > .column > * { width: 100%; }
     .summary { order: 1; }
     .party-card { order: 2; }
-    .schedule { order: 3; }
+    .payment-chart { order: 3; }
+    .schedule { order: 4; }
     .intro { padding-top: 33px; align-items: flex-start; flex-direction: column; gap: 16px; }
     .preset { flex: auto; width: min(100%, 245px); }
     .party-detail { min-height: 28px; }
@@ -216,6 +243,7 @@
   @media (max-width: 435px) {
     .wrap { width: calc(100% - 26px); }
     .header-actions .button { padding-inline: 7px; }
+    .chart-frame { grid-template-columns: 39px minmax(0, 1fr) 39px; gap: 4px; }
     .purchase-value[data-long="true"] { font-size: 1.5rem; }
     .schedule .card-head { flex-wrap: wrap; }
     .mini-labels { gap: 4px; }
@@ -229,6 +257,7 @@
   @media (pointer: coarse) {
     .button, .split-button, .icon-button:not(.auto-button), .party-controls button { min-height: 42px; }
     .field, select, .party-name { font-size: 16px; }
+    .chart-track { --period-width: 44px; }
   }
 </style>
 </head>
@@ -290,6 +319,25 @@
           </div>
         </div>
         <p class="variance" id="variance" hidden></p>
+      </section>
+      <section class="card pad payment-chart" aria-labelledby="payment-chart-title">
+        <div class="card-head">
+          <h2 id="payment-chart-title">Cronograma visual</h2>
+          <div class="chart-summary"><span>Programado <strong id="chart-total"></strong></span><span id="chart-balance" class="error" hidden></span></div>
+        </div>
+        <div class="chart-legend" id="chart-legend"></div>
+        <div class="chart-axis-head" aria-hidden="true"><span>Por cuota</span><span>Acumulado</span></div>
+        <div class="chart-frame">
+          <div class="chart-axis" id="chart-payment-axis" aria-hidden="true"></div>
+          <div class="chart-scroll">
+            <div class="chart-track" id="chart-track">
+              <canvas id="chart-canvas" aria-hidden="true"></canvas>
+              <div class="chart-periods" id="chart-periods" role="group" aria-label="Pagos y acumulados del cronograma"></div>
+            </div>
+          </div>
+          <div class="chart-axis" id="chart-running-axis" data-scale="running" aria-hidden="true"></div>
+        </div>
+        <div class="chart-detail" id="chart-detail"></div>
       </section>
       <section class="card schedule" aria-labelledby="schedule-title">
         <div class="card-head"><div><h2 id="schedule-title">Cronograma de pagos</h2><p>Editá un monto para dejarlo fijo. Elegí un reparto para cambiar los aportes.</p></div><button class="button" type="button" id="even-months">Igualar cuotas</button></div>
@@ -762,8 +810,163 @@
     button.title = details.join('\n');
   }
 
+  const chartNumber = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
+  const chartCompact = new Intl.NumberFormat('es-AR', { notation: 'compact', maximumFractionDigits: 1 });
+  const chartTickLabel = (cents) => (cents >= 10_000_000 ? chartCompact : chartNumber).format(cents / 100);
+
+  function chartScale(maximum) {
+    const targetStep = Math.max(maximum, 100) / 4;
+    const magnitude = 10 ** Math.floor(Math.log10(targetStep));
+    const step = [1, 2, 2.5, 5, 10].find((factor) => factor >= targetStep / magnitude) * magnitude;
+    const divisions = Math.ceil(Math.max(maximum, 100) / step);
+    return { ceiling: divisions * step, ticks: Array.from({ length: divisions + 1 }, (_, index) => index * step) };
+  }
+
+  function drawPaymentChart() {
+    const canvas = $('chart-canvas');
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (!width || !height) return;
+
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const pixelWidth = Math.round(width * ratio);
+    const pixelHeight = Math.round(height * ratio);
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    context.clearRect(0, 0, width, height);
+
+    const styles = getComputedStyle(canvas);
+    const line = styles.getPropertyValue('--chart-running').trim();
+    const target = styles.getPropertyValue('--rust').trim();
+    const excess = styles.getPropertyValue('--error').trim();
+    const grid = styles.getPropertyValue('--line').trim();
+    const unassigned = styles.getPropertyValue('--chart-unassigned').trim();
+    const top = 20;
+    const bottom = height - 26;
+    const left = chartScale(Math.max(...chartRows.map((row) => row.amount - Math.min(0, row.difference))));
+    const right = chartScale(Math.max(plan.price, result.scheduled));
+    const y = (value, scale) => bottom - value / scale.ceiling * (bottom - top);
+    const step = width / chartRows.length;
+    const x = (index) => step * (index + 0.5);
+    const barWidth = Math.min(44, step * 0.64);
+
+    const drawRule = (position, stroke, dash = []) => {
+      context.beginPath();
+      context.strokeStyle = stroke;
+      context.lineWidth = 1;
+      context.setLineDash(dash);
+      context.moveTo(0, position);
+      context.lineTo(width, position);
+      context.stroke();
+      context.setLineDash([]);
+    };
+    const renderAxis = (id, scale) => {
+      const ticks = scale.ticks.map((tick) => `<span style="top:${y(tick, scale)}px">${chartTickLabel(tick)}</span>`).join('');
+      if ($(id).innerHTML !== ticks) $(id).innerHTML = ticks;
+    };
+    renderAxis('chart-payment-axis', left);
+    renderAxis('chart-running-axis', right);
+    left.ticks.forEach((tick) => drawRule(y(tick, left), grid, tick ? [2, 4] : []));
+
+    chartRows.forEach((row, index) => {
+      const start = x(index) - barWidth / 2;
+      let stacked = 0;
+      const drawShare = (share, fill) => {
+        const base = y(stacked, left);
+        stacked += share;
+        const topEdge = y(stacked, left);
+        context.fillStyle = fill;
+        context.fillRect(start, topEdge, barWidth, base - topEdge);
+      };
+      row.shares.forEach((share, partyIndex) => drawShare(share, color(plan.parties[partyIndex])));
+      if (row.difference > 0) drawShare(row.difference, unassigned);
+      if (row.difference < 0) {
+        context.fillStyle = excess;
+        context.fillRect(start - 2, y(row.amount, left) - 1, barWidth + 4, 2);
+      }
+    });
+
+    if (plan.price > 0) {
+      const targetY = y(plan.price, right);
+      drawRule(targetY, target, [5, 4]);
+      context.font = '11px "Segoe UI", sans-serif';
+      context.fillStyle = target;
+      context.fillText(`Precio del terreno · ${chartTickLabel(plan.price)}`, 5, targetY - 5);
+    }
+    context.beginPath();
+    context.strokeStyle = line;
+    context.lineWidth = 2.25;
+    chartRows.forEach((row, index) => {
+      if (index) context.lineTo(x(index), y(row.running, right));
+      else context.moveTo(x(index), y(row.running, right));
+    });
+    context.stroke();
+    context.fillStyle = line;
+    chartRows.forEach((row, index) => {
+      context.beginPath();
+      context.arc(x(index), y(row.running, right), 3, 0, 2 * Math.PI);
+      context.fill();
+    });
+  }
+
+  function chartDot(name, fill) {
+    return `<span><i class="dot" aria-hidden="true" style="--party-color:${fill}"></i>${safe(name)}</span>`;
+  }
+
+  function renderChartDetail() {
+    const row = chartRows[chartSelection];
+    const shares = row.shares.map((share, index) => share ? chartDot(`${partyName(plan.parties[index], index)} ${money(share)}`, color(plan.parties[index])) : '');
+    if (row.difference > 0) shares.push(chartDot(`Sin asignar ${money(row.difference)}`, 'var(--chart-unassigned)'));
+    if (row.difference < 0) shares.push(`<span class="error">Aportes excedidos ${money(-row.difference)}</span>`);
+    $('chart-detail').innerHTML = `<strong>${title(chartSelection)}</strong><span>Monto <strong>${money(row.amount)}</strong></span><div class="chart-breakdown">${shares.join('')}</div><span class="chart-running-detail">Acumulado <strong>${money(row.running)}</strong></span>`;
+    for (const button of $('chart-periods').children) button.dataset.selected = String(Number(button.dataset.chartPeriod) === chartSelection);
+  }
+
+  function renderPaymentChart() {
+    let running = 0;
+    chartRows = result.rows.map((row) => ({ ...row, running: running += row.amount }));
+    chartSelection = Math.min(chartSelection, chartRows.length - 1);
+    const periods = $('chart-periods');
+    if (periods.children.length !== chartRows.length) {
+      $('chart-track').style.setProperty('--period-count', chartRows.length);
+      periods.innerHTML = chartRows.map((_, index) => `<button class="chart-period" type="button" data-chart-period="${index}" aria-haspopup="dialog"><span>${index || 'Seña'}</span></button>`).join('');
+    }
+    Array.from(periods.children).forEach((button, index) => {
+      const row = chartRows[index];
+      button.setAttribute('aria-label', `${title(index)}. Monto ${money(row.amount)}. Acumulado ${money(row.running)}. Editar reparto.`);
+    });
+    const legend = plan.parties.map((party, index) => chartDot(partyName(party, index), color(party)));
+    if (chartRows.some((row) => row.difference > 0)) legend.push(chartDot('Sin asignar', 'var(--chart-unassigned)'));
+    if (chartRows.some((row) => row.difference < 0)) legend.push('<span><i class="chart-line-key chart-excess-key" aria-hidden="true"></i>Monto con aportes excedidos</span>');
+    legend.push('<span><i class="chart-line-key" aria-hidden="true"></i>Acumulado</span>');
+    $('chart-legend').innerHTML = legend.join('');
+    setText($('chart-total'), money(result.scheduled));
+    const difference = plan.price - result.scheduled;
+    $('chart-balance').hidden = difference === 0;
+    setText($('chart-balance'), `${money(Math.abs(difference))} ${difference > 0 ? 'por programar' : 'por encima del precio'}`);
+    renderChartDetail();
+    drawPaymentChart();
+  }
+
+  function selectChartPeriod(event) {
+    const button = event.target.closest('[data-chart-period]');
+    if (!button) return;
+    const index = Number(button.dataset.chartPeriod);
+    if (chartSelection !== index) {
+      chartSelection = index;
+      renderChartDetail();
+    }
+    if (event.type === 'click') openSplit(index);
+  }
+
   function render() {
     result = calculate(plan);
+    renderPaymentChart();
     syncTable();
     syncParties();
     const price = money(plan.price);
@@ -973,6 +1176,8 @@
   let namedSaveProblem = '';
   let saveTooltipPinned = false;
   let result;
+  let chartRows = [];
+  let chartSelection = 1;
   let editing = null;
   let splitShares = [];
   let splitGesture = null;
@@ -1230,6 +1435,8 @@
   });
 
   render();
+  for (const event of ['click', 'focusin', 'pointerover']) $('chart-periods').addEventListener(event, selectChartPeriod);
+  new ResizeObserver(drawPaymentChart).observe($('chart-track'));
   refreshNamedPlans();
   window.setInterval(() => {
     if (plan.savedName && !document.querySelector('dialog[open]')) writeNamedPlan(plan.savedName, true);

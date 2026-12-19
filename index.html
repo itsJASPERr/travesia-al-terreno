@@ -43,10 +43,13 @@
   .current-plan, .plan-statuses { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; }
   .header-label, .plan-statuses { color: var(--muted); font-size: .76rem; }
   #current-plan-name { font-size: .9rem; overflow-wrap: anywhere; }
+  .header-actions { display: flex; align-items: center; gap: 6px; }
+  .autosave-interval { display: inline-flex; align-items: center; gap: 4px; }
+  .autosave-interval select { border: 1px solid #dadfd3; border-radius: 5px; background: var(--card); padding: 0 3px; color: var(--ink); font-size: inherit; }
   .autosave { display: inline-flex; align-items: center; gap: 5px; }
   .autosave::before { content: ""; flex: 0 0 6px; height: 6px; border-radius: 50%; background: #8d9688; }
   .autosave[data-state="saved"]::before { background: #508465; }
-  .autosave[data-state="error"], .named-update { color: var(--error); }
+  .autosave[data-state="error"], .named-save-status[data-alert="true"] { color: var(--error); }
   .autosave[data-state="error"]::before { background: var(--error); }
   .pinned-plans { display: flex; align-items: baseline; gap: 10px; padding: 0 0 9px; }
   .pinned-list { min-width: 0; display: flex; gap: 5px; overflow-x: auto; padding: 3px; }
@@ -211,6 +214,8 @@
   }
   @media (max-width: 435px) {
     .wrap { width: calc(100% - 26px); }
+    #my-plans .icon { display: none; }
+    .header-actions .button { padding-inline: 7px; }
     .purchase-value[data-long="true"] { font-size: 1.5rem; }
     .schedule .card-head { flex-wrap: wrap; }
     .mini-labels { gap: 4px; }
@@ -232,11 +237,23 @@
       <div class="current-plan"><span class="header-label">Plan actual</span><strong id="current-plan-name" aria-live="polite"></strong></div>
       <div class="plan-statuses">
         <span class="autosave" id="autosave-status" role="status"></span>
-        <span class="named-update" id="named-update-status" role="status" hidden>Falta actualizar el plan guardado</span>
+        <span class="named-save-status" id="named-save-status" role="status" hidden></span>
+        <label class="autosave-interval">Autoguardado del plan
+          <select id="autosave-interval" aria-label="Intervalo de autoguardado del plan">
+            <option value="0">Manual</option>
+            <option value="15">15 s</option>
+            <option value="30" selected>30 s</option>
+            <option value="60">1 min</option>
+            <option value="120">2 min</option>
+          </select>
+        </label>
         <span class="error" id="pin-load-error" role="status" hidden>No se pudo cargar el plan.</span>
       </div>
     </div>
-    <button class="button" type="button" id="my-plans" aria-haspopup="dialog">Mis planes</button>
+    <div class="header-actions">
+      <button class="button primary" type="button" id="save-current-plan">Guardar</button>
+      <button class="button" type="button" id="my-plans" aria-haspopup="dialog">Mis planes</button>
+    </div>
   </div>
   <nav class="wrap pinned-plans" id="pinned-plans" aria-label="Planes fijados" hidden>
     <span class="header-label">Fijados</span><div class="pinned-list" id="pinned-list"></div>
@@ -337,9 +354,11 @@
   const storageKey = 'planificador-terreno.demo.es-AR.v1';
   const savedPlanPrefix = `${storageKey}.saved.`;
   const pinnedPlanPrefix = `${storageKey}.pinned.`;
+  const autosaveIntervalKey = `${storageKey}.autosave-seconds`;
   const colors = ['#547e60', '#bd7954', '#84846a', '#58768e', '#936d90', '#b39046', '#648d88', '#aa686a'];
   const numberFormat = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const percentFormat = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
+  const timeFormat = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
   const sum = (values) => values.reduce((total, value) => total + value, 0);
   const money = (cents) => numberFormat.format(cents / 100);
   const weightText = (weight) => percentFormat.format(weight / 100);
@@ -387,7 +406,9 @@
       const saved = JSON.parse(localStorage.getItem(storageKey));
       if (isPlan(saved)) {
         draftState = 'saved';
-        return saved;
+        const { namedRevision, ...draft } = saved;
+        draftRevision = namedRevision;
+        return draft;
       }
     } catch (error) {
       if (!(error instanceof SyntaxError)) draftState = 'error';
@@ -398,7 +419,7 @@
   function savePlan() {
     const draft = JSON.stringify(plan);
     try {
-      localStorage.setItem(storageKey, draft);
+      localStorage.setItem(storageKey, JSON.stringify({ ...plan, namedRevision: draftRevision }));
       draftState = 'saved';
     } catch {
       draftState = 'error';
@@ -414,7 +435,13 @@
     status.dataset.state = draftState;
     const messages = { saved: 'Borrador guardado', error: 'No se pudo guardar el borrador', initial: 'Guardado automático activado' };
     setText(status, messages[draftState]);
-    $('named-update-status').hidden = !saved || saved.snapshot === draft;
+    const namedStatus = $('named-save-status');
+    const dirty = Boolean(saved && saved.snapshot !== draft);
+    const alert = dirty || Boolean(namedSaveProblem);
+    namedStatus.hidden = !saved && !namedSaveProblem;
+    namedStatus.dataset.alert = String(alert);
+    const savedTime = saved?.savedAt ? `Plan guardado a las ${timeFormat.format(saved.savedAt)}` : 'Plan guardado';
+    setText(namedStatus, namedSaveProblem || (dirty ? 'Cambios pendientes en el plan' : savedTime));
     for (const button of $('pinned-list').children) {
       if (button.dataset.planKey === currentKey) button.setAttribute('aria-current', 'true');
       else button.removeAttribute('aria-current');
@@ -455,7 +482,7 @@
         const key = localStorage.key(index);
         if (!key?.startsWith(savedPlanPrefix)) continue;
         const saved = readNamedPlan(key);
-        if (saved) plans.push({ key, name: saved.name, pinned: localStorage.getItem(pinKey(key)) !== null, snapshot: JSON.stringify(saved.plan) });
+        if (saved) plans.push({ key, name: saved.name, pinned: localStorage.getItem(pinKey(key)) !== null, snapshot: JSON.stringify(saved.plan), savedAt: saved.savedAt ?? 0 });
       }
       namedPlans = plans.sort((a, b) => a.name.localeCompare(b.name, 'es-AR'));
     } catch {
@@ -488,6 +515,9 @@
       return button;
     }));
     $('pinned-plans').hidden = pinned.length === 0;
+    if (draftRevision === undefined && plan.savedName) {
+      draftRevision = namedPlans?.find(({ key }) => key === savedPlanKey(plan.savedName))?.savedAt ?? 0;
+    }
     syncSaveButton();
     renderPlanHeader();
   }
@@ -509,9 +539,63 @@
     }
     if (!saved) return false;
     plan = saved.plan;
+    draftRevision = saved.savedAt ?? 0;
+    namedSaveProblem = '';
     $('pin-load-error').hidden = true;
     update();
     return true;
+  }
+
+  function writeNamedPlan(name, automatic = false) {
+    const key = savedPlanKey(name);
+    const snapshot = { ...plan, savedName: name };
+    const contents = JSON.stringify(snapshot);
+    let savedAt;
+    let previous;
+    try {
+      previous = readNamedPlan(key);
+      if (automatic && (!previous || JSON.stringify(previous.plan) === contents)) return false;
+      const samePlan = plan.savedName && savedPlanKey(plan.savedName) === key;
+      if (samePlan && previous && (previous.savedAt ?? 0) !== draftRevision && JSON.stringify(previous.plan) !== contents) {
+        namedSaveProblem = 'El plan cambió en otra pestaña. Cargalo o guardá una copia.';
+        renderPlanHeader();
+        return false;
+      }
+      savedAt = Math.max(Date.now(), (previous?.savedAt ?? 0) + 1);
+      localStorage.setItem(key, JSON.stringify({ name, plan: snapshot, savedAt }));
+    } catch {
+      namedSaveProblem = 'No se pudo guardar el plan en este navegador.';
+      renderPlanHeader();
+      return false;
+    }
+    plan = snapshot;
+    draftRevision = savedAt;
+    namedSaveProblem = '';
+    const entry = namedPlans?.find((item) => item.key === key);
+    if (entry?.name === name) {
+      entry.snapshot = contents;
+      entry.savedAt = savedAt;
+    } else {
+      refreshNamedPlans();
+    }
+    savePlan();
+    return true;
+  }
+
+  function readAutosaveInterval() {
+    try {
+      const saved = localStorage.getItem(autosaveIntervalKey);
+      if (Array.from($('autosave-interval').options).some(({ value }) => value === saved)) return saved;
+    } catch { /* Use the default when browser storage is unavailable. */ }
+    return '30';
+  }
+
+  function startAutosave(interval) {
+    window.clearInterval(autosaveTimer);
+    if (!Number(interval)) return;
+    autosaveTimer = window.setInterval(() => {
+      if (plan.savedName && !document.querySelector('dialog[open]')) writeNamedPlan(plan.savedName, true);
+    }, Number(interval) * 1000);
   }
 
   function parseAmount(text, maximum = MAX_CENTS) {
@@ -867,8 +951,11 @@
   }
 
   let draftState = 'initial';
+  let draftRevision;
   let plan = loadPlan();
   let namedPlans = null;
+  let namedSaveProblem = '';
+  let autosaveTimer;
   let result;
   let editing = null;
   let splitShares = [];
@@ -882,11 +969,23 @@
   $('close-split').innerHTML = icon('close');
   $('close-plans').innerHTML = icon('close');
   $('my-plans').insertAdjacentHTML('afterbegin', icon('folder'));
-  $('my-plans').addEventListener('click', () => {
+  function openPlans() {
     $('plan-name').value = plan.savedName ?? '';
     showNamedPlanStatus('');
     refreshNamedPlans();
     $('plans-dialog').showModal();
+  }
+  $('my-plans').addEventListener('click', openPlans);
+  $('save-current-plan').addEventListener('click', () => {
+    if (plan.savedName) writeNamedPlan(plan.savedName);
+    else openPlans();
+  });
+  $('autosave-interval').addEventListener('change', (event) => {
+    const interval = event.target.value;
+    try {
+      localStorage.setItem(autosaveIntervalKey, interval);
+    } catch { /* The interval still applies to this tab. */ }
+    startAutosave(interval);
   });
   $('close-plans').addEventListener('click', () => $('plans-dialog').close());
   $('plan-name').addEventListener('input', () => {
@@ -897,17 +996,8 @@
     event.preventDefault();
     const name = $('plan-name').value.trim();
     if (!name || !namedPlans) return;
-    const snapshot = { ...plan, savedName: name };
-    try {
-      localStorage.setItem(savedPlanKey(name), JSON.stringify({ name, plan: snapshot }));
-    } catch {
-      showNamedPlanStatus('No se pudo guardar el plan en este navegador.', true);
-      return;
-    }
-    plan = snapshot;
-    update();
-    refreshNamedPlans();
-    showNamedPlanStatus(`Guardaste «${name}».`);
+    if (writeNamedPlan(name)) showNamedPlanStatus(`Guardaste «${name}».`);
+    else showNamedPlanStatus(namedSaveProblem, true);
   });
   $('saved-plans').addEventListener('click', (event) => {
     const pin = event.target.closest('[data-pin-plan]');
@@ -946,6 +1036,10 @@
   });
   window.addEventListener('storage', (event) => {
     if (event.key === null || event.key.startsWith(savedPlanPrefix) || event.key.startsWith(pinnedPlanPrefix)) refreshNamedPlans();
+    if (event.key === null || event.key === autosaveIntervalKey) {
+      $('autosave-interval').value = readAutosaveInterval();
+      startAutosave($('autosave-interval').value);
+    }
   });
   $('count').addEventListener('input', (event) => {
     const input = event.target;
@@ -1050,6 +1144,8 @@
   $('preset').addEventListener('change', (event) => {
     if (!event.target.value) return;
     plan = preset(event.target.value);
+    draftRevision = undefined;
+    namedSaveProblem = '';
     $('pin-load-error').hidden = true;
     event.target.value = '';
     update();
@@ -1106,6 +1202,8 @@
 
   render();
   refreshNamedPlans();
+  $('autosave-interval').value = readAutosaveInterval();
+  startAutosave($('autosave-interval').value);
 })();
 </script>
 </body>

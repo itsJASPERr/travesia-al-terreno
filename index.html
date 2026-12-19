@@ -64,17 +64,12 @@
   .pad { padding: 23px 24px; }
   .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
   .card-head p, .help { color: var(--muted); font-size: .83rem; margin-top: 5px; }
-  .plan-fields { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 19px; }
-  .plan-fields > * { min-width: 0; }
-  .field, .stepper { width: 100%; min-width: 0; height: 42px; background: #fafaf5; border: 1px solid #e0e4d9; border-radius: 9px; }
+  .field { width: 100%; min-width: 0; height: 42px; background: #fafaf5; border: 1px solid #e0e4d9; border-radius: 9px; }
   .field { padding: 8px 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .field:hover, .stepper:hover { border-color: #b6c2b2; }
+  .field:hover { border-color: #b6c2b2; }
   [aria-invalid="true"] { border-color: var(--error) !important; }
-  .stepper { display: grid; grid-template-columns: 33px minmax(25px, 1fr) 33px; align-items: center; padding: 2px; }
-  .stepper button, .icon-button { border: 0; background: transparent; display: grid; place-items: center; color: var(--muted); height: 33px; border-radius: 7px; padding: 0; }
-  .stepper button:hover:not(:disabled), .icon-button:hover:not(:disabled) { color: var(--ink); background: var(--pale); }
-  .stepper .icon { width: 15px; height: 15px; }
-  .stepper input { width: 100%; min-width: 0; border: 0; background: transparent; text-align: center; font-weight: 650; }
+  .icon-button { border: 0; background: transparent; display: grid; place-items: center; color: var(--muted); height: 33px; border-radius: 7px; padding: 0; }
+  .icon-button:hover:not(:disabled) { color: var(--ink); background: var(--pale); }
   .summary { position: relative; overflow: hidden; background: var(--pine); color: #f7f6e9; border-color: var(--pine); }
   .summary::before, .summary::after { content: ""; position: absolute; right: -124px; top: -150px; width: 335px; height: 245px; border: 1px solid #eef6df1e; border-radius: 44% 57% 62% 38%; transform: rotate(-29deg); pointer-events: none; }
   .summary::after { right: -139px; top: -167px; width: 385px; height: 280px; box-shadow: 0 0 0 14px #eef6df0d, 0 0 0 30px #eef6df0a; }
@@ -85,15 +80,26 @@
   .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #d5eab6; }
   .status[data-alert="true"] { background: #f6d2a92a; color: #ffe1be; }
   .status[data-alert="true"]::before { background: #ffd1a4; }
-  .purchase-value { font-size: clamp(2.15rem, 3.6vw, 3.15rem); line-height: 1.05; letter-spacing: -.055em; margin-top: 8px; overflow-wrap: anywhere; }
+  .summary-input { display: block; width: 100%; min-width: 0; border: 0; border-radius: 4px; background: transparent; padding: 0; color: inherit; cursor: text; }
+  .summary-input:hover:not(:disabled) { background: #edf5df12; }
+  .summary-input:focus-visible, .summary-reset:focus-visible { outline-color: #d5eab6; }
+  .summary-input[aria-invalid="true"] { outline: 2px solid #ffd1a4; outline-offset: 3px; }
+  .purchase-value { font-size: clamp(2.15rem, 3.6vw, 3.15rem); line-height: 1.05; letter-spacing: -.055em; margin-top: 8px; }
   .funding { display: flex; gap: 3px; margin-top: 18px; height: 8px; border-radius: 5px; overflow: hidden; background: #ffffff2a; }
   .funding span { width: 0; flex: 0 0 auto; border-radius: 3px; }
   .funding span[style="width: 0%;"] { display: none; }
   #deposit-bar { background: #e6ad82; }
   #months-bar { background: #c5daa9; }
-  .summary-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 15px; }
-  .summary-stats small { display: flex; align-items: center; gap: 6px; color: #deeadf; font-size: .73rem; }
-  .summary-stats b { display: block; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .summary-stats { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 9px; margin-top: 15px; }
+  .summary-stat-label { display: flex; align-items: center; gap: 6px; color: #deeadf; font-size: .73rem; }
+  .summary-stat-value { font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .monthly-value { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; }
+  .monthly-value .summary-stat-value { width: calc(var(--amount-chars, 9) * 1ch + 3px); max-width: 100%; }
+  .count-control { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; color: #deeadf; font-size: .73rem; }
+  .count-control input { width: calc(var(--count-digits, 1) * 1ch + 2px); font-weight: 650; text-align: center; }
+  .summary-reset { color: #e8efd6; width: 22px; height: 22px; }
+  .summary-reset:hover:not(:disabled) { color: #fff; background: #e5f0d52a; }
+  .summary-reset .icon { width: 14px; height: 14px; }
   .dot { display: inline-block; width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--party-color, #95ab99); }
   .dot.deposit { background: #e6ad82; }
   .dot.months { background: #c5daa9; }
@@ -196,18 +202,16 @@
     .dashboard { display: flex; flex-direction: column; gap: 14px; }
     .column { display: contents; }
     .dashboard > .column > * { width: 100%; }
-    .settings { order: 1; }
-    .summary { order: 2; }
-    .party-card { order: 3; }
-    .schedule { order: 4; }
+    .summary { order: 1; }
+    .party-card { order: 2; }
+    .schedule { order: 3; }
     .intro { padding-top: 33px; align-items: flex-start; flex-direction: column; gap: 16px; }
     .preset { flex: auto; width: min(100%, 245px); }
     .party-detail { min-height: 28px; }
   }
   @media (max-width: 435px) {
     .wrap { width: calc(100% - 26px); }
-    .plan-fields { grid-template-columns: 1fr 1fr; gap: 11px 8px; }
-    .plan-fields > :first-child { grid-column: 1 / -1; }
+    .purchase-value[data-long="true"] { font-size: 1.5rem; }
     .schedule .card-head { flex-wrap: wrap; }
     .mini-labels { gap: 4px; }
     .mini-labels span { font-size: .68rem; }
@@ -254,13 +258,22 @@
   </div>
   <div class="dashboard">
     <div class="column">
-      <section class="card pad settings" aria-labelledby="settings-title">
-        <div class="card-head"><div><h2 id="settings-title">Datos del plan</h2><p>Las cuotas automáticas reparten el saldo que queda después de la seña y las cuotas fijas.</p></div></div>
-        <div class="plan-fields">
-          <label><span class="field-label">Precio del terreno</span><input class="field" id="price" inputmode="decimal" autocomplete="off"></label>
-          <label><span class="field-label">Seña</span><input class="field" id="deposit" inputmode="decimal" autocomplete="off"></label>
-          <div><label for="count" class="field-label">Cantidad de cuotas</label><div class="stepper"><button type="button" id="minus" aria-label="Quitar una cuota"></button><input id="count" inputmode="numeric" autocomplete="off"><button type="button" id="plus" aria-label="Sumar una cuota"></button></div></div>
+      <section class="card pad summary" aria-label="Resumen de la compra">
+        <div class="summary-head"><label class="summary-label" for="price">Precio del terreno</label><span class="status" id="status" role="status"></span></div>
+        <input class="summary-input purchase-value" id="price" inputmode="decimal" autocomplete="off">
+        <div class="funding" aria-hidden="true"><span id="deposit-bar"></span><span id="months-bar"></span></div>
+        <div class="summary-stats">
+          <div><label class="summary-stat-label" for="deposit"><i class="dot deposit" aria-hidden="true"></i> Seña</label><input class="summary-input summary-stat-value" id="deposit" inputmode="decimal" autocomplete="off"></div>
+          <div>
+            <label class="summary-stat-label" for="months-total"><i class="dot months" aria-hidden="true"></i> Cuotas mensuales</label>
+            <div class="monthly-value">
+              <input class="summary-input summary-stat-value" id="months-total" inputmode="decimal" autocomplete="off" aria-label="Monto total de las cuotas mensuales">
+              <label class="count-control"><input class="summary-input" id="count" role="spinbutton" aria-valuemin="0" aria-label="Cantidad de cuotas" inputmode="numeric" autocomplete="off"> <span id="count-unit">cuotas</span></label>
+              <button class="icon-button summary-reset" id="reset-months-total" type="button" aria-label="Calcular las cuotas según el saldo" title="Calcular las cuotas según el saldo" hidden></button>
+            </div>
+          </div>
         </div>
+        <p class="variance" id="variance" hidden></p>
       </section>
       <section class="card schedule" aria-labelledby="schedule-title">
         <div class="card-head"><div><h2 id="schedule-title">Cronograma de pagos</h2><p>Editá un monto para dejarlo fijo. Elegí un reparto para cambiar los aportes.</p></div><button class="button" type="button" id="even-months">Igualar cuotas</button></div>
@@ -272,13 +285,6 @@
       </section>
     </div>
     <div class="column">
-      <section class="card pad summary" aria-label="Resumen de la compra">
-        <div class="summary-head"><span class="summary-label">Precio del terreno</span><span class="status" id="status" role="status"></span></div>
-        <p class="purchase-value" id="purchase-value"></p>
-        <div class="funding" aria-hidden="true"><span id="deposit-bar"></span><span id="months-bar"></span></div>
-        <div class="summary-stats"><div><small><i class="dot deposit"></i> Seña</small><b id="deposit-total"></b></div><div><small><i class="dot months"></i> Cuotas mensuales</small><b id="months-total"></b></div></div>
-        <p class="variance" id="variance" hidden></p>
-      </section>
       <section class="card pad party-card" aria-labelledby="parties-title">
         <div class="card-head"><div><h2 id="parties-title">Partes</h2><p>Definí cuánto aporta cada parte.</p></div><button class="button" id="add-party" type="button">Agregar parte</button></div>
         <div class="party-controls" role="group" aria-label="Reparto automático de aportes"><button id="equal" type="button" aria-pressed="true">En partes iguales</button><button id="weighted" type="button" aria-pressed="false">Proporcional</button></div>
@@ -346,7 +352,6 @@
 
   const paths = {
     plus: '<path d="M12 5v14M5 12h14"/>',
-    minus: '<path d="M5 12h14"/>',
     next: '<path d="m9 6 6 6-6 6"/>',
     close: '<path d="m6 6 12 12M18 6 6 18"/>',
     auto: '<path d="M4 11a8 8 0 1 1 2.3 6.6M4 5v6h6"/>',
@@ -564,7 +569,7 @@
   function calculate(state) {
     const months = Array.from({ length: state.count }, (_, index) => state.amounts[index + 1] ?? null);
     const autoCount = months.filter((amount) => amount === null).length;
-    const remainder = Math.max(0, state.price - state.deposit - sum(months));
+    const remainder = Math.max(0, (state.monthsBudget ?? state.price - state.deposit) - sum(months));
     const autoAmounts = autoCount ? divide(remainder, Array(autoCount).fill(1)) : [];
     let nextAuto = 0;
     const amounts = [state.deposit, ...months.map((amount) => amount ?? autoAmounts[nextAuto++])];
@@ -610,6 +615,7 @@
     if (input.hasAttribute('data-display')) {
       input.value = input.dataset.display;
       input.removeAttribute('aria-invalid');
+      if (input.id === 'months-total') input.style.setProperty('--amount-chars', input.value.length);
     }
   }
 
@@ -660,19 +666,24 @@
     result = calculate(plan);
     syncTable();
     syncParties();
-    setInput($('price'), money(plan.price));
+    const price = money(plan.price);
+    setInput($('price'), price);
+    $('price').dataset.long = String(price.length > 12);
     setInput($('deposit'), money(plan.deposit));
     setInput($('count'), String(plan.count));
-    $('minus').disabled = plan.count === 0;
-    $('plus').disabled = plan.count === MAX_MONTHS;
+    $('count').setAttribute('aria-valuenow', plan.count);
+    $('count').style.setProperty('--count-digits', String(plan.count).length);
+    setText($('count-unit'), plan.count === 1 ? 'cuota' : 'cuotas');
+    const monthlyTotal = money(result.scheduled - plan.deposit);
+    setInput($('months-total'), monthlyTotal);
+    $('months-total').style.setProperty('--amount-chars', monthlyTotal.length);
+    $('months-total').disabled = plan.count === 0;
+    $('reset-months-total').hidden = plan.monthsBudget === undefined;
     $('add-party').disabled = plan.parties.length >= MAX_PARTIES;
     $('even-months').disabled = !result.rows.some((_, index) => Object.hasOwn(plan.amounts, index));
     $('equal').setAttribute('aria-pressed', plan.mode === 'equal');
     $('weighted').setAttribute('aria-pressed', plan.mode === 'weighted');
     $('weights-help').hidden = plan.mode !== 'weighted';
-    setText($('purchase-value'), money(plan.price));
-    setText($('deposit-total'), money(plan.deposit));
-    setText($('months-total'), money(result.scheduled - plan.deposit));
     setText($('scheduled-total'), money(result.scheduled));
     setText($('schedule-count'), `Seña + ${plan.count} ${plan.count === 1 ? 'cuota' : 'cuotas'}`);
     const scale = Math.max(plan.price, result.scheduled, 1);
@@ -747,6 +758,20 @@
     // Hidden months retain their amounts and overrides if the count is raised again.
     plan.count = Math.min(MAX_MONTHS, Math.max(0, count));
     update();
+  }
+
+  function setMonthlyTotal(amount) {
+    if (!plan.count || amount === result.scheduled - plan.deposit) return;
+
+    const fixedMonths = result.rows.slice(1).flatMap((row, index) => Object.hasOwn(plan.amounts, index + 1) ? [index + 1] : []);
+    const weights = fixedMonths.map((month) => plan.amounts[month]);
+    const fixedTotal = sum(weights);
+    if (fixedMonths.length === plan.count || fixedTotal > amount) {
+      const adjusted = divide(amount, fixedTotal ? weights : weights.map(() => 1));
+      fixedMonths.forEach((month, index) => { plan.amounts[month] = adjusted[index]; });
+    }
+    if (fixedMonths.length < plan.count) plan.monthsBudget = amount;
+    else delete plan.monthsBudget;
   }
 
   function renderSplitDraft(activeSlider = null) {
@@ -850,8 +875,8 @@
   let splitGesture = null;
   let splitLocks = new Set();
 
-  $('minus').innerHTML = icon('minus');
-  $('plus').innerHTML = icon('plus');
+  $('reset-months-total').innerHTML = icon('auto');
+  $('count').setAttribute('aria-valuemax', MAX_MONTHS);
   $('add-party').insertAdjacentHTML('afterbegin', icon('plus'));
   $('even-months').insertAdjacentHTML('afterbegin', icon('auto'));
   $('close-split').innerHTML = icon('close');
@@ -922,14 +947,18 @@
   window.addEventListener('storage', (event) => {
     if (event.key === null || event.key.startsWith(savedPlanPrefix) || event.key.startsWith(pinnedPlanPrefix)) refreshNamedPlans();
   });
-  $('minus').addEventListener('click', () => setCount(plan.count - 1));
-  $('plus').addEventListener('click', () => setCount(plan.count + 1));
   $('count').addEventListener('input', (event) => {
     const input = event.target;
     if (/^\d{1,3}$/.test(input.value) && Number(input.value) <= MAX_MONTHS) {
       input.removeAttribute('aria-invalid');
       setCount(Number(input.value));
     } else input.setAttribute('aria-invalid', 'true');
+  });
+  $('count').addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    setCount(plan.count + (event.key === 'ArrowUp' ? 1 : -1));
+    finishEditing(event);
   });
   $('price').addEventListener('input', (event) => {
     formatAmountEdit(event);
@@ -938,6 +967,18 @@
   $('deposit').addEventListener('input', (event) => {
     formatAmountEdit(event);
     amountInput(event.target, (amount) => { plan.deposit = amount; });
+  });
+  $('months-total').addEventListener('input', (event) => {
+    formatAmountEdit(event);
+    event.target.style.setProperty('--amount-chars', Math.max(event.target.dataset.display.length, event.target.value.length));
+  });
+  $('months-total').addEventListener('change', (event) => {
+    amountInput(event.target, setMonthlyTotal);
+  });
+  $('reset-months-total').addEventListener('click', () => {
+    delete plan.monthsBudget;
+    update();
+    if (!$('months-total').disabled) $('months-total').focus();
   });
   document.querySelector('main').addEventListener('focusout', finishEditing);
   document.querySelector('main').addEventListener('keydown', (event) => {

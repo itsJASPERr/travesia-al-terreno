@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Travesía al Terreno · Planificador de pagos</title>
+<style>
+  :root {
+    --paper: #f5f4ee;
+    --card: #fffefb;
+    --ink: #222d27;
+    --muted: #606a60;
+    --line: #e5e7de;
+    --pine: #213c31;
+    --green: #365d49;
+    --pale: #e6eee4;
+    --rust: #9b522f;
+    --error: #a13d28;
+    --radius: 19px;
+    font: 15px/1.45 "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; }
+  button, input, select { font: inherit; color: inherit; }
+  button, select { cursor: pointer; }
+  button:disabled { opacity: .43; cursor: default; }
+  button, input, select, a { -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+  a { color: inherit; }
+  h1, h2, p { margin: 0; }
+  h1, h2, .purchase-value { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
+  h1 { font-size: clamp(2.5rem, 5.25vw, 4.2rem); line-height: 1.02; letter-spacing: -.065em; }
+  h2 { font-size: 1.65rem; letter-spacing: -.045em; line-height: 1.15; }
+  .wrap { width: min(1240px, calc(100% - 88px)); margin-inline: auto; }
+  .site-header { border-bottom: 1px solid #e3e4da; }
+  .topbar { min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: .87rem; }
+  .brand-mark { display: grid; place-items: center; width: 33px; height: 33px; border-radius: 10px; background: var(--pine); color: #e9efce; }
+  .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  .intro { display: flex; align-items: end; justify-content: space-between; gap: 25px; padding: 43px 0 27px; }
+  .intro p { color: var(--muted); margin-top: 12px; font-size: 1rem; }
+  .preset { flex: 0 0 207px; }
+  .field-label { display: block; font-size: .8rem; font-weight: 650; margin-bottom: 6px; }
+  .preset select { width: 100%; padding: 9px 12px; border: 1px solid #dadfd3; border-radius: 9px; background: var(--card); font-size: .87rem; }
+  .dashboard { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(305px, 1fr); gap: 19px; align-items: start; }
+  .column { min-width: 0; display: grid; gap: 19px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 2px 3px #26372505; min-width: 0; }
+  .pad { padding: 23px 24px; }
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .card-head p, .help { color: var(--muted); font-size: .83rem; margin-top: 5px; }
+  .plan-fields { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 19px; }
+  .plan-fields > * { min-width: 0; }
+  .field, .stepper { width: 100%; min-width: 0; height: 42px; background: #fafaf5; border: 1px solid #e0e4d9; border-radius: 9px; }
+  .field { padding: 8px 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .field:hover, .stepper:hover { border-color: #b6c2b2; }
+  [aria-invalid="true"] { border-color: var(--error) !important; }
+  .stepper { display: grid; grid-template-columns: 33px minmax(25px, 1fr) 33px; align-items: center; padding: 2px; }
+  .stepper button, .icon-button { border: 0; background: transparent; display: grid; place-items: center; color: var(--muted); height: 33px; border-radius: 7px; padding: 0; }
+  .stepper button:hover:not(:disabled), .icon-button:hover:not(:disabled) { color: var(--ink); background: var(--pale); }
+  .stepper .icon { width: 15px; height: 15px; }
+  .stepper input { width: 100%; min-width: 0; border: 0; background: transparent; text-align: center; font-weight: 650; }
+  .summary { position: relative; overflow: hidden; background: var(--pine); color: #f7f6e9; border-color: var(--pine); }
+  .summary::before, .summary::after { content: ""; position: absolute; right: -124px; top: -150px; width: 335px; height: 245px; border: 1px solid #eef6df1e; border-radius: 44% 57% 62% 38%; transform: rotate(-29deg); pointer-events: none; }
+  .summary::after { right: -139px; top: -167px; width: 385px; height: 280px; box-shadow: 0 0 0 14px #eef6df0d, 0 0 0 30px #eef6df0a; }
+  .summary > * { position: relative; z-index: 1; }
+  .summary-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .summary-label { font-size: .83rem; font-weight: 600; color: #dae5da; }
+  .status { display: inline-flex; align-items: center; gap: 6px; background: #e5f0d51c; border-radius: 100px; padding: 4px 8px; color: #e8efd6; font-size: .71rem; font-weight: 650; white-space: nowrap; }
+  .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #d5eab6; }
+  .status[data-alert="true"] { background: #f6d2a92a; color: #ffe1be; }
+  .status[data-alert="true"]::before { background: #ffd1a4; }
+  .purchase-value { font-size: clamp(2.15rem, 3.6vw, 3.15rem); line-height: 1.05; letter-spacing: -.055em; margin-top: 8px; overflow-wrap: anywhere; }
+  .funding { display: flex; gap: 3px; margin-top: 18px; height: 8px; border-radius: 5px; overflow: hidden; background: #ffffff2a; }
+  .funding span { width: 0; flex: 0 0 auto; border-radius: 3px; }
+  .funding span[style="width: 0%;"] { display: none; }
+  #deposit-bar { background: #e6ad82; }
+  #months-bar { background: #c5daa9; }
+  .summary-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 15px; }
+  .summary-stats small { display: flex; align-items: center; gap: 6px; color: #deeadf; font-size: .73rem; }
+  .summary-stats b { display: block; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .dot { display: inline-block; width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--party-color, #95ab99); }
+  .dot.deposit { background: #e6ad82; }
+  .dot.months { background: #c5daa9; }
+  .variance { margin-top: 12px; padding-top: 9px; border-top: 1px solid #ffffff35; font-size: .82rem; color: #ffe1be; overflow-wrap: anywhere; }
+  .button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid #dfe4d8; background: var(--card); border-radius: 8px; padding: 7px 10px; font-size: .8rem; font-weight: 650; white-space: nowrap; min-height: 34px; }
+  .button:hover:not(:disabled) { background: var(--pale); border-color: #cbd9cb; }
+  .button .icon { width: 15px; height: 15px; }
+  .primary { background: var(--pine); border-color: var(--pine); color: #fffef8; }
+  .primary:hover:not(:disabled) { background: #355848; border-color: #355848; }
+  .schedule .card-head { padding: 22px 24px 17px; }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; text-align: left; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  thead th { padding: 9px 12px; background: #f6f7f0; color: #596658; font-size: .73rem; font-weight: 650; border-block: 1px solid #e9ebe2; white-space: nowrap; }
+  th:first-child, td:first-child { padding-left: 24px; }
+  th:last-child, td:last-child { padding-right: 24px; }
+  tbody td, tbody th { padding: 8px 12px; border-bottom: 1px solid #eef0e8; }
+  tbody tr:last-child > * { border-bottom: 0; }
+  tbody th { font-size: .86rem; white-space: nowrap; font-weight: 600; }
+  .amount-cell { width: 31%; }
+  .amount-wrap { display: flex; align-items: center; gap: 4px; }
+  .amount-wrap input { width: 100%; max-width: 142px; min-width: 84px; height: 34px; padding: 5px 8px; font-size: .84rem; font-weight: 600; }
+  .auto-button { width: 28px; flex: 0 0 28px; height: 31px; }
+  .auto-button .icon { width: 15px; height: 15px; }
+  .auto-button[data-fixed="true"] { color: var(--rust); }
+  .split-cell { width: 49%; }
+  .split-button { width: 100%; text-align: left; display: flex; align-items: center; gap: 8px; background: transparent; border: 0; border-radius: 8px; padding: 4px 5px; min-height: 37px; }
+  .split-button:hover { background: #edf2e9; }
+  .split-button > .icon { width: 13px; height: 13px; color: var(--muted); margin-left: auto; }
+  .split-preview { flex: 1; min-width: 0; }
+  .mini-bar { height: 5px; display: flex; gap: 2px; overflow: hidden; border-radius: 5px; background: #ebeee7; }
+  .mini-bar span { background: var(--party-color); border-radius: 2px; min-width: 0; }
+  .mini-labels { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 4px; color: var(--muted); font-size: .72rem; line-height: 1.25; }
+  .mini-labels span { white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
+  .mini-labels .dot { width: 6px; height: 6px; flex-basis: 6px; }
+  .mini-labels .row-error { color: var(--error); font-weight: 700; }
+  tfoot th, tfoot td { padding: 12px; background: #f5f7ef; border-top: 1px solid #e9ebe2; font-weight: 650; font-size: .84rem; }
+  tfoot td:last-child { color: var(--muted); font-weight: 500; }
+  .schedule .table-scroll { border-radius: 0 0 var(--radius) var(--radius); }
+  .party-card .card-head { align-items: flex-start; }
+  .party-card .card-head > div { min-width: 0; }
+  .party-controls { display: flex; gap: 3px; width: fit-content; padding: 3px; margin-top: 17px; border-radius: 9px; background: #eff1e9; }
+  .party-controls button { border: 1px solid transparent; border-radius: 7px; padding: 5px 9px; background: transparent; font-size: .78rem; color: var(--muted); font-weight: 600; }
+  .party-controls button[aria-pressed="true"] { background: var(--card); border-color: #e0e5d9; color: var(--pine); box-shadow: 0 1px 2px #1525180a; }
+  .party-list { padding: 0; margin: 12px 0 0; list-style: none; }
+  .party-item { border-top: 1px solid #eef0e8; padding: 9px 0; }
+  .party-item:last-child { padding-bottom: 0; }
+  .party-row { display: grid; grid-template-columns: 9px minmax(0, 1fr) minmax(60px, auto) 27px; gap: 7px; align-items: center; }
+  .party-row .icon-button { width: 27px; height: 30px; }
+  .party-row .icon-button .icon { width: 15px; height: 15px; }
+  .party-name { width: 100%; min-width: 0; padding: 5px 6px; font-weight: 650; background: transparent; border: 1px solid transparent; border-radius: 6px; }
+  .party-name:hover, .party-name:focus { border-color: #dce3d8; background: #f8f9f4; }
+  .party-target { font-size: .9rem; font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+  .party-detail { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px; color: var(--muted); margin: 1px 32px 0 22px; font-size: .74rem; }
+  .party-weight { display: flex; align-items: center; gap: 5px; }
+  .party-weight input { width: 59px; padding: 3px 5px; height: 27px; font-size: .76rem; }
+  .party-difference { color: var(--error); }
+  .party-tools { margin-top: 12px; padding-top: 12px; border-top: 1px solid #eef0e8; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .party-tools .help { margin: 0; }
+  .footer { font-size: .79rem; color: var(--muted); padding: 18px 0 26px; display: flex; gap: 12px; flex-wrap: wrap; justify-content: space-between; }
+  dialog { padding: 0; width: min(460px, calc(100% - 28px)); max-height: 85vh; border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: var(--ink); box-shadow: 0 18px 60px #1d302857; }
+  dialog::backdrop { background: #172a2390; }
+  .dialog-head { display: flex; justify-content: space-between; gap: 10px; }
+  .dialog-head .icon-button { width: 32px; }
+  .dialog-fields { display: grid; gap: 7px; margin-block: 16px; }
+  .dialog-fields label { display: grid; grid-template-columns: 9px minmax(0, 1fr) 112px; gap: 8px; align-items: center; font-size: .88rem; overflow-wrap: anywhere; }
+  .dialog-fields input { height: 36px; }
+  .dialog-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; }
+  .dialog-foot > div { display: flex; gap: 6px; }
+  .error { color: var(--error); }
+  [hidden] { display: none !important; }
+  @media (max-width: 980px) {
+    .wrap { width: calc(100% - 48px); }
+    .dashboard { grid-template-columns: minmax(0, 1.5fr) minmax(288px, 1fr); gap: 14px; }
+    .column { gap: 14px; }
+    .pad, .schedule .card-head { padding-left: 17px; padding-right: 17px; }
+    th:first-child, td:first-child { padding-left: 17px; }
+    th:last-child, td:last-child { padding-right: 17px; }
+    td, tbody th, thead th { padding-inline: 7px; }
+  }
+  @media (max-width: 760px) {
+    .dashboard { display: flex; flex-direction: column; gap: 14px; }
+    .column { display: contents; }
+    .dashboard > .column > * { width: 100%; }
+    .settings { order: 1; }
+    .summary { order: 2; }
+    .party-card { order: 3; }
+    .schedule { order: 4; }
+    .intro { padding-top: 33px; align-items: flex-start; flex-direction: column; gap: 16px; }
+    .preset { flex: auto; width: min(100%, 245px); }
+    .party-detail { min-height: 28px; }
+  }
+  @media (max-width: 435px) {
+    .wrap { width: calc(100% - 26px); }
+    .plan-fields { grid-template-columns: 1fr 1fr; gap: 11px 8px; }
+    .plan-fields > :first-child { grid-column: 1 / -1; }
+    .schedule .card-head { flex-wrap: wrap; }
+    .mini-labels { gap: 4px; }
+    .mini-labels span { font-size: .68rem; }
+    th:first-child, td:first-child { padding-left: 12px; }
+    th:last-child, td:last-child { padding-right: 12px; }
+  }
+  @media (pointer: coarse) {
+    .button, .split-button, .icon-button:not(.auto-button), .party-controls button { min-height: 42px; }
+    .field, select, .party-name { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap topbar">
+    <div class="brand"><span class="brand-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5-9-5Z M3 13l9 5 9-5 M3 17l9 5 9-5"/></svg></span> Travesía al Terreno</div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <div>
+      <h1>Planificador de pagos</h1>
+      <p>Organizá la seña, las cuotas mensuales y los aportes de cada parte.</p>
+    </div>
+    <label class="preset"><span class="field-label">Planes de ejemplo</span>
+      <select id="preset">
+        <option value="">Cargá un ejemplo…</option>
+        <option value="equal-months">6 cuotas iguales</option>
+        <option value="custom-contributions">8 cuotas con aportes fijos</option>
+      </select>
+    </label>
+  </div>
+  <div class="dashboard">
+    <div class="column">
+      <section class="card pad settings" aria-labelledby="settings-title">
+        <div class="card-head"><div><h2 id="settings-title">Datos del plan</h2><p>Las cuotas automáticas reparten el saldo que queda después de la seña y las cuotas fijas.</p></div></div>
+        <div class="plan-fields">
+          <label><span class="field-label">Precio del terreno</span><input class="field" id="price" inputmode="decimal" autocomplete="off"></label>
+          <label><span class="field-label">Seña</span><input class="field" id="deposit" inputmode="decimal" autocomplete="off"></label>
+          <div><label for="count" class="field-label">Cantidad de cuotas</label><div class="stepper"><button type="button" id="minus" aria-label="Quitar una cuota"></button><input id="count" inputmode="numeric" autocomplete="off"><button type="button" id="plus" aria-label="Sumar una cuota"></button></div></div>
+        </div>
+      </section>
+      <section class="card schedule" aria-labelledby="schedule-title">
+        <div class="card-head"><div><h2 id="schedule-title">Cronograma de pagos</h2><p>Editá un monto para dejarlo fijo. Elegí un reparto para cambiar los aportes.</p></div><button class="button" type="button" id="even-months">Igualar cuotas</button></div>
+        <div class="table-scroll"><table aria-label="Cronograma de pagos">
+          <thead><tr><th scope="col">Pago</th><th scope="col">Monto</th><th scope="col">Reparto</th></tr></thead>
+          <tbody id="schedule-rows"></tbody>
+          <tfoot><tr><th scope="row">Total previsto</th><td id="scheduled-total"></td><td id="schedule-count"></td></tr></tfoot>
+        </table></div>
+      </section>
+    </div>
+    <div class="column">
+      <section class="card pad summary" aria-label="Resumen de la compra">
+        <div class="summary-head"><span class="summary-label">Precio del terreno</span><span class="status" id="status" role="status"></span></div>
+        <p class="purchase-value" id="purchase-value"></p>
+        <div class="funding" aria-hidden="true"><span id="deposit-bar"></span><span id="months-bar"></span></div>
+        <div class="summary-stats"><div><small><i class="dot deposit"></i> Seña</small><b id="deposit-total"></b></div><div><small><i class="dot months"></i> Cuotas mensuales</small><b id="months-total"></b></div></div>
+        <p class="variance" id="variance" hidden></p>
+      </section>
+      <section class="card pad party-card" aria-labelledby="parties-title">
+        <div class="card-head"><div><h2 id="parties-title">Partes</h2><p>Definí cuánto aporta cada parte.</p></div><button class="button" id="add-party" type="button">Agregar parte</button></div>
+        <div class="party-controls" role="group" aria-label="Reparto automático de aportes"><button id="equal" type="button" aria-pressed="true">En partes iguales</button><button id="weighted" type="button" aria-pressed="false">Proporcional</button></div>
+        <p class="help" id="weights-help" hidden>El peso define la proporción. Si una parte tiene peso 2 y la otra 1, aportan dos tercios y un tercio, respectivamente.</p>
+        <p class="help error" id="weights-error" hidden>Asignale un peso mayor que cero a por lo menos una parte.</p>
+        <ul class="party-list" id="party-list"></ul>
+        <div class="party-tools" id="party-tools" hidden><span class="help" id="fixed-splits"></span><button class="button" type="button" id="default-splits">Usar reparto automático</button></div>
+      </section>
+    </div>
+  </div>
+  <footer class="footer"><span id="preset-note"></span><span id="saved-note" role="status"></span></footer>
+</main>
+<dialog id="split-dialog" aria-labelledby="dialog-title">
+  <form class="pad" id="split-form">
+    <div class="dialog-head"><div><h2 id="dialog-title"></h2><p class="help" id="dialog-amount"></p></div><button class="icon-button" type="button" id="close-split" aria-label="Cancelar"></button></div>
+    <p class="help" style="margin-top: 11px">Dejá un aporte en blanco para repartir el saldo automáticamente.</p>
+    <div id="dialog-fields" class="dialog-fields"></div>
+    <p id="dialog-status" class="help" aria-live="polite"></p>
+    <div class="dialog-foot"><button class="button" type="button" id="clear-split">Borrar aportes fijos</button><div><button class="button primary" type="submit">Aplicar reparto</button></div></div>
+  </form>
+</dialog>
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const MAX_MONTHS = 120;
+  const MAX_PARTIES = 50;
+  const MAX_CENTS = 9_999_999_999_999;
+  const storageKey = 'planificador-terreno.demo.es-AR.v1';
+  const colors = ['#547e60', '#bd7954', '#84846a', '#58768e', '#936d90', '#b39046', '#648d88', '#aa686a'];
+  const numberFormat = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const percentFormat = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
+  const sum = (values) => values.reduce((total, value) => total + value, 0);
+  const money = (cents) => numberFormat.format(cents / 100);
+  const weightText = (weight) => percentFormat.format(weight / 100);
+  const safe = (text) => String(text).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+  const title = (index) => index ? `Cuota ${index}` : 'Seña';
+  const partyName = (party, index) => party.name.trim() || `Parte ${index + 1}`;
+  const color = (party) => colors[(party.id - 1) % colors.length];
+
+  const paths = {
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    next: '<path d="m9 6 6 6-6 6"/>',
+    close: '<path d="m6 6 12 12M18 6 6 18"/>',
+    auto: '<path d="M4 11a8 8 0 1 1 2.3 6.6M4 5v6h6"/>',
+    locked: '<rect x="6" y="10" width="12" height="10" rx="2"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>',
+    unlocked: '<rect x="6" y="10" width="12" height="10" rx="2"/><path d="M9 10V7a3 3 0 0 1 6 0"/>'
+  };
+  const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${paths[name]}</svg>`;
+
+  function preset(kind) {
+    const parties = ['Lucía', 'Martín', 'Sofía'].map((name, index) => ({ id: index + 1, name, weight: 100 }));
+    const plan = { price: 4_800_000, deposit: 1_200_000, count: 6, amounts: {}, splits: {}, parties, mode: 'equal', nextId: 4, source: kind };
+    if (kind === 'custom-contributions') {
+      const rows = [
+        [5000, 4000, 3000], [2400, 1500, 1000], [2000, 1500, 1000], [2000, 1500, 1000],
+        [2000, 1500, 1000], [1600, 2000, 500], [1000, 2000, 1500], [0, 1500, 3000], [0, 500, 4000]
+      ];
+      plan.count = rows.length - 1;
+      rows.forEach((row, index) => {
+        if (index) plan.amounts[index] = sum(row) * 100;
+        plan.splits[index] = Object.fromEntries(row.map((value, partyIndex) => [parties[partyIndex].id, value * 100]));
+      });
+    }
+    return plan;
+  }
+
+  function loadPlan() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      if (saved?.parties?.length && Number.isInteger(saved.count) && saved.count >= 0 && saved.count <= MAX_MONTHS) return saved;
+    } catch { /* The planner also works when storage is unavailable. */ }
+    return preset('equal-months');
+  }
+
+  function savePlan() {
+    let message;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(plan));
+      message = 'Cambios guardados en este navegador';
+    } catch {
+      message = 'El navegador no pudo guardar los cambios';
+    }
+    setText($('saved-note'), message);
+  }
+
+  function parseAmount(text, maximum = MAX_CENTS) {
+    const trimmed = text.trim();
+    const cleaned = /^\d*\.\d{1,2}$/.test(trimmed) ? trimmed.replace('.', ',') : trimmed;
+    if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{0,2})?$|^,\d{1,2}$/.test(cleaned)) return null;
+    const [whole, decimals = ''] = cleaned.replaceAll('.', '').split(',');
+    const cents = Number(whole) * 100 + Number(decimals.padEnd(2, '0'));
+    return Number.isSafeInteger(cents) && cents <= maximum ? cents : null;
+  }
+
+  // Largest remainders keep each split exact to the cent.
+  function divide(total, weights) {
+    const weightSum = sum(weights);
+    if (!weightSum) return weights.map(() => 0);
+    const divisor = BigInt(weightSum);
+    const pieces = weights.map((weight, index) => {
+      const product = BigInt(total) * BigInt(weight);
+      return { index, cents: Number(product / divisor), remainder: product % divisor };
+    });
+    const shares = pieces.map(({ cents }) => cents);
+    const remaining = total - sum(shares);
+    pieces.sort((a, b) => a.remainder === b.remainder ? a.index - b.index : a.remainder > b.remainder ? -1 : 1);
+    for (let index = 0; index < remaining; index++) shares[pieces[index].index]++;
+    return shares;
+  }
+
+  function calculate(state) {
+    const months = Array.from({ length: state.count }, (_, index) => state.amounts[index + 1] ?? null);
+    const autoCount = months.filter((amount) => amount === null).length;
+    const remainder = Math.max(0, state.price - state.deposit - sum(months));
+    const autoAmounts = autoCount ? divide(remainder, Array(autoCount).fill(1)) : [];
+    let nextAuto = 0;
+    const amounts = [state.deposit, ...months.map((amount) => amount ?? autoAmounts[nextAuto++])];
+    const scheduled = sum(amounts);
+    const weights = state.parties.map((party) => state.mode === 'equal' ? 1 : party.weight);
+    const targets = divide(state.price, weights);
+    const remaining = divide(scheduled, weights);
+    const paid = weights.map(() => 0);
+    const fixed = amounts.map((_, index) => state.parties.map((party) => state.splits[index]?.[party.id] ?? null));
+    // Reserve explicit contributions across the whole schedule before dividing automatic amounts.
+    for (const row of fixed) row.forEach((value, index) => { remaining[index] -= value ?? 0; });
+    const rows = amounts.map((amount, index) => {
+      const explicit = fixed[index];
+      const unallocated = Math.max(0, amount - sum(explicit));
+      const eligible = explicit.map((value, partyIndex) => value === null ? Math.max(0, remaining[partyIndex]) : 0);
+      const matched = divide(Math.min(unallocated, sum(eligible)), eligible);
+      const extra = divide(unallocated - sum(matched), weights.map((weight, partyIndex) => explicit[partyIndex] === null ? weight : 0));
+      const shares = explicit.map((value, partyIndex) => {
+        const share = value ?? (matched[partyIndex] + extra[partyIndex]);
+        if (value === null) remaining[partyIndex] -= share;
+        paid[partyIndex] += share;
+        return share;
+      });
+      return { amount, shares, difference: amount - sum(shares) };
+    });
+    return { rows, scheduled, weights, targets, paid };
+  }
+
+  function setText(element, value) {
+    if (element.textContent !== String(value)) element.textContent = value;
+  }
+
+  function setInput(input, value) {
+    input.dataset.display = value;
+    if (document.activeElement !== input) {
+      if (input.value !== value) input.value = value;
+      input.removeAttribute('aria-invalid');
+    }
+  }
+
+  function finishEditing(event) {
+    const input = event.target;
+    if (input.hasAttribute('data-display')) {
+      input.value = input.dataset.display;
+      input.removeAttribute('aria-invalid');
+    }
+  }
+
+  function syncTable() {
+    const body = $('schedule-rows');
+    if (body.children.length === result.rows.length) return;
+    body.innerHTML = result.rows.map((_, index) => `
+      <tr><th scope="row">${title(index)}</th><td class="amount-cell"><div class="amount-wrap">
+        <input class="field" inputmode="decimal" autocomplete="off" data-amount="${index}" aria-label="Monto de ${index ? `la cuota ${index}` : 'la seña'}">
+        ${index ? `<button type="button" class="icon-button auto-button" data-auto="${index}"></button>` : ''}
+      </div></td><td class="split-cell"><button type="button" class="split-button" data-split="${index}"><div class="split-preview"></div>${icon('next')}</button></td></tr>`).join('');
+  }
+
+  function syncParties() {
+    const list = $('party-list');
+    const partyIds = plan.parties.map((party) => party.id).join(',');
+    if (list.dataset.ids === partyIds) return;
+    list.dataset.ids = partyIds;
+    list.innerHTML = plan.parties.map((party, index) => `
+      <li class="party-item"><div class="party-row">
+        <i class="dot" style="--party-color:${color(party)}"></i>
+        <input class="party-name" maxlength="48" data-name="${index}" aria-label="Nombre de la parte ${index + 1}" placeholder="Parte ${index + 1}" autocomplete="off">
+        <span class="party-target"></span><button type="button" class="icon-button" data-remove="${index}">${icon('close')}</button>
+      </div><div class="party-detail"><span class="party-percent"></span>
+        <label class="party-weight">Peso <input class="field" inputmode="decimal" data-weight="${index}" autocomplete="off" aria-label="Peso de la parte ${index + 1}"></label>
+        <span class="party-difference" hidden></span>
+      </div></li>`).join('');
+  }
+
+  function renderSplit(button, row, index) {
+    const preview = button.firstElementChild;
+    const positive = row.shares.flatMap((share, partyIndex) => share ? [{ share, party: plan.parties[partyIndex] }] : []);
+    const total = Math.max(row.amount, sum(row.shares));
+    const bars = positive.map(({share, party}) => `<span style="--party-color:${color(party)};flex:${share} 1 0"></span>`);
+    if (row.difference > 0) bars.push(`<span style="--party-color:#e9ece4;flex:${row.difference} 1 0"></span>`);
+    const amounts = positive.slice(0, 3).map(({share, party}) => `<span><i class="dot" style="--party-color:${color(party)}"></i>${money(share)}</span>`);
+    if (positive.length > 3) amounts.push(`<span>+${positive.length - 3} más</span>`);
+    const problem = row.difference > 0 ? 'Sin asignar' : 'Aportes excedidos';
+    if (row.difference) amounts.push(`<span class="row-error">${problem}</span>`);
+    const details = plan.parties.map((party, partyIndex) => `${partyName(party, partyIndex)}: ${money(row.shares[partyIndex])}`);
+    if (row.difference) details.push(`${problem}: ${money(Math.abs(row.difference))}`);
+    preview.innerHTML = `${total ? `<div class="mini-bar">${bars.join('')}</div>` : ''}<div class="mini-labels">${amounts.join('') || '<span>Sin aportes</span>'}</div>`;
+    button.setAttribute('aria-label', `Editar reparto de ${index ? `la cuota ${index}` : 'la seña'}. ${details.join('. ')}`);
+    button.title = details.join('\n');
+  }
+
+  function render() {
+    result = calculate(plan);
+    syncTable();
+    syncParties();
+    setInput($('price'), money(plan.price));
+    setInput($('deposit'), money(plan.deposit));
+    setInput($('count'), String(plan.count));
+    $('minus').disabled = plan.count === 0;
+    $('plus').disabled = plan.count === MAX_MONTHS;
+    $('add-party').disabled = plan.parties.length >= MAX_PARTIES;
+    $('even-months').disabled = !result.rows.some((_, index) => Object.hasOwn(plan.amounts, index));
+    $('equal').setAttribute('aria-pressed', plan.mode === 'equal');
+    $('weighted').setAttribute('aria-pressed', plan.mode === 'weighted');
+    $('weights-help').hidden = plan.mode !== 'weighted';
+    setText($('purchase-value'), money(plan.price));
+    setText($('deposit-total'), money(plan.deposit));
+    setText($('months-total'), money(result.scheduled - plan.deposit));
+    setText($('scheduled-total'), money(result.scheduled));
+    setText($('schedule-count'), `Seña + ${plan.count} ${plan.count === 1 ? 'cuota' : 'cuotas'}`);
+    const scale = Math.max(plan.price, result.scheduled, 1);
+    $('deposit-bar').style.width = `${100 * plan.deposit / scale}%`;
+    $('months-bar').style.width = `${100 * (result.scheduled - plan.deposit) / scale}%`;
+    const difference = plan.price - result.scheduled;
+    const splitIssues = result.rows.filter((row) => row.difference).length;
+    const status = difference > 0 ? 'Saldo pendiente' : difference < 0 ? 'Supera el precio' : splitIssues ? 'Revisá los aportes' : 'Precio cubierto';
+    $('status').dataset.alert = String(Boolean(difference || splitIssues));
+    setText($('status'), status);
+    const issues = [];
+    if (difference) issues.push(`${money(Math.abs(difference))} ${difference > 0 ? 'sin programar' : 'por encima del precio'}`);
+    if (splitIssues) issues.push(`Revisá ${splitIssues === 1 ? 'el reparto de 1 pago' : `el reparto de ${splitIssues} pagos`}`);
+    $('variance').hidden = issues.length === 0;
+    setText($('variance'), issues.join(' · '));
+    const weights = sum(result.weights);
+    $('weights-error').hidden = weights !== 0;
+    const fixedSplits = result.rows.filter((_, index) => Object.keys(plan.splits[index] ?? {}).length > 0).length;
+    $('party-tools').hidden = fixedSplits === 0;
+    setText($('fixed-splits'), `${fixedSplits} ${fixedSplits === 1 ? 'pago' : 'pagos'} con aportes fijos`);
+    Array.from($('party-list').children).forEach((item, index) => {
+      const party = plan.parties[index];
+      setInput(item.querySelector('.party-name'), party.name);
+      setInput(item.querySelector('[data-weight]'), weightText(party.weight));
+      item.querySelector('.party-weight').hidden = plan.mode !== 'weighted';
+      const remove = item.querySelector('[data-remove]');
+      remove.disabled = plan.parties.length < 2;
+      remove.setAttribute('aria-label', `Quitar a ${partyName(party, index)}`);
+      const share = weights ? 100 * result.weights[index] / weights : 0;
+      const target = item.querySelector('.party-target');
+      setText(target, money(result.targets[index]));
+      target.setAttribute('aria-label', `Aporte objetivo de ${money(result.targets[index])}`);
+      setText(item.querySelector('.party-percent'), `${percentFormat.format(share)} % del precio`);
+      const partyDifference = item.querySelector('.party-difference');
+      partyDifference.hidden = result.targets[index] === result.paid[index];
+      setText(partyDifference, `${money(result.paid[index])} previstos`);
+    });
+    Array.from($('schedule-rows').children).forEach((rowElement, index) => {
+      setInput(rowElement.querySelector('[data-amount]'), money(result.rows[index].amount));
+      if (index) {
+        const button = rowElement.querySelector('[data-auto]');
+        const isFixed = Object.hasOwn(plan.amounts, index);
+        if (button.dataset.fixed !== String(isFixed)) button.innerHTML = icon(isFixed ? 'locked' : 'unlocked');
+        button.dataset.fixed = String(isFixed);
+        const label = isFixed ? `Recalcular la cuota ${index} automáticamente` : `Fijar el monto de la cuota ${index}`;
+        button.setAttribute('aria-label', label);
+        button.title = label;
+      }
+      renderSplit(rowElement.querySelector('[data-split]'), result.rows[index], index);
+    });
+    setText($('preset-note'), plan.source === 'custom-contributions' ? 'Ejemplo de partida · 8 cuotas con aportes fijos' : 'Ejemplo de partida · 6 cuotas iguales');
+  }
+
+  function update() {
+    render();
+    savePlan();
+  }
+
+  function amountInput(input, write, max) {
+    const amount = parseAmount(input.value, max);
+    if (amount === null) {
+      input.setAttribute('aria-invalid', 'true');
+      return;
+    }
+    input.removeAttribute('aria-invalid');
+    write(amount);
+    update();
+  }
+
+  function setCount(count) {
+    // Hidden months retain their amounts and overrides if the count is raised again.
+    plan.count = Math.min(MAX_MONTHS, Math.max(0, count));
+    update();
+  }
+
+  function readDraft() {
+    const fixed = {};
+    let invalid = false;
+    let automatic = false;
+    $('dialog-fields').querySelectorAll('input').forEach((input, partyIndex) => {
+      const empty = !input.value.trim();
+      const cents = empty ? null : parseAmount(input.value);
+      const valid = empty || cents !== null;
+      if (valid) input.removeAttribute('aria-invalid');
+      else {
+        input.setAttribute('aria-invalid', 'true');
+        invalid = true;
+      }
+      if (empty) automatic = true;
+      if (cents !== null) fixed[plan.parties[partyIndex].id] = cents;
+    });
+    const amount = result.rows[editing].amount;
+    const left = amount - sum(Object.values(fixed));
+    const message = invalid ? 'Ingresá un monto mayor o igual a cero, con hasta dos decimales.' : left < 0 ? `Los aportes superan el monto del pago por ${money(-left)}` : left && !automatic ? `Quedan ${money(left)} sin asignar. Dejá un aporte en blanco para repartir ese saldo automáticamente.` : `${money(left)} disponibles para el reparto automático`;
+    const status = $('dialog-status');
+    status.classList.toggle('error', invalid || left < 0 || (left > 0 && !automatic));
+    setText(status, message);
+    return { fixed, valid: !invalid && left >= 0 && (left === 0 || automatic) };
+  }
+
+  function openSplit(index) {
+    editing = index;
+    setText($('dialog-title'), index ? `Reparto de la cuota ${index}` : 'Reparto de la seña');
+    setText($('dialog-amount'), `Monto del pago · ${money(result.rows[index].amount)}`);
+    $('dialog-fields').innerHTML = plan.parties.map((party, partyIndex) => {
+      const fixed = plan.splits[index]?.[party.id];
+      return `<label><i class="dot" style="--party-color:${color(party)}"></i><span>${safe(partyName(party, partyIndex))}</span>
+        <input class="field" inputmode="decimal" autocomplete="off" placeholder="Automático" value="${fixed === undefined ? '' : money(fixed)}"></label>`;
+    }).join('');
+    readDraft();
+    $('split-dialog').showModal();
+  }
+
+  let plan = loadPlan();
+  let result;
+  let editing = null;
+
+  $('minus').innerHTML = icon('minus');
+  $('plus').innerHTML = icon('plus');
+  $('add-party').insertAdjacentHTML('afterbegin', icon('plus'));
+  $('even-months').insertAdjacentHTML('afterbegin', icon('auto'));
+  $('close-split').innerHTML = icon('close');
+  $('minus').addEventListener('click', () => setCount(plan.count - 1));
+  $('plus').addEventListener('click', () => setCount(plan.count + 1));
+  $('count').addEventListener('input', (event) => {
+    const input = event.target;
+    if (/^\d{1,3}$/.test(input.value) && Number(input.value) <= MAX_MONTHS) {
+      input.removeAttribute('aria-invalid');
+      setCount(Number(input.value));
+    } else input.setAttribute('aria-invalid', 'true');
+  });
+  $('price').addEventListener('input', (event) => amountInput(event.target, (amount) => { plan.price = amount; }));
+  $('deposit').addEventListener('input', (event) => amountInput(event.target, (amount) => { plan.deposit = amount; }));
+  document.querySelector('main').addEventListener('focusout', finishEditing);
+  document.querySelector('main').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && event.target.matches('input')) event.target.blur();
+  });
+  $('schedule-rows').addEventListener('input', (event) => {
+    const index = Number(event.target.dataset.amount);
+    amountInput(event.target, (amount) => {
+      if (index) plan.amounts[index] = amount;
+      else plan.deposit = amount;
+    });
+  });
+  $('schedule-rows').addEventListener('click', (event) => {
+    const auto = event.target.closest('[data-auto]');
+    if (auto) {
+      const index = Number(auto.dataset.auto);
+      if (Object.hasOwn(plan.amounts, index)) delete plan.amounts[index];
+      else plan.amounts[index] = result.rows[index].amount;
+      update();
+    }
+    const split = event.target.closest('[data-split]');
+    if (split) openSplit(Number(split.dataset.split));
+  });
+  $('even-months').addEventListener('click', () => {
+    for (let index = 1; index <= plan.count; index++) delete plan.amounts[index];
+    update();
+  });
+  $('party-list').addEventListener('input', (event) => {
+    const input = event.target;
+    if (input.hasAttribute('data-name')) {
+      plan.parties[Number(input.dataset.name)].name = input.value;
+      update();
+    } else {
+      amountInput(input, (amount) => { plan.parties[Number(input.dataset.weight)].weight = amount; }, 10_000_000);
+    }
+  });
+  $('party-list').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-remove]');
+    if (!button || plan.parties.length < 2) return;
+    const index = Number(button.dataset.remove);
+    const [removed] = plan.parties.splice(index, 1);
+    Object.values(plan.splits).forEach((split) => { delete split[removed.id]; });
+    update();
+    const next = Math.min(index, plan.parties.length - 1);
+    $('party-list').querySelector(`[data-name="${next}"]`).focus();
+  });
+  $('add-party').addEventListener('click', () => {
+    const index = plan.parties.length;
+    plan.parties.push({ id: plan.nextId++, name: '', weight: 100 });
+    update();
+    $('party-list').querySelector(`[data-name="${index}"]`).focus();
+  });
+  $('equal').addEventListener('click', () => { plan.mode = 'equal'; update(); });
+  $('weighted').addEventListener('click', () => { plan.mode = 'weighted'; update(); });
+  $('default-splits').addEventListener('click', () => {
+    for (let index = 0; index <= plan.count; index++) delete plan.splits[index];
+    update();
+    $(plan.mode).focus();
+  });
+  $('preset').addEventListener('change', (event) => {
+    if (!event.target.value) return;
+    plan = preset(event.target.value);
+    event.target.value = '';
+    update();
+  });
+  $('dialog-fields').addEventListener('input', readDraft);
+  $('close-split').addEventListener('click', () => $('split-dialog').close());
+  $('clear-split').addEventListener('click', () => {
+    $('dialog-fields').querySelectorAll('input').forEach((input) => { input.value = ''; });
+    readDraft();
+  });
+  $('split-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const { fixed, valid } = readDraft();
+    if (!valid) return;
+    plan.splits[editing] = fixed;
+    $('split-dialog').close();
+    update();
+  });
+
+  render();
+  if (plan.source && localStorageAvailable()) setText($('saved-note'), 'Los cambios se guardan en este navegador');
+
+  function localStorageAvailable() {
+    try { return Boolean(window.localStorage); } catch { return false; }
+  }
+})();
+</script>
+</body>
+</html>

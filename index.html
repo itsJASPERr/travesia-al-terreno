@@ -98,8 +98,12 @@
   .summary-stat-value { font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
   .monthly-value { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; }
   .monthly-value .summary-stat-value { width: calc(var(--amount-chars, 9) * 1ch + 3px); max-width: 100%; }
-  .count-control { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; color: #deeadf; font-size: .73rem; }
-  .count-control input { width: calc(var(--count-digits, 1) * 1ch + 2px); font-weight: 650; text-align: center; }
+  .count-control { display: inline-flex; align-items: center; white-space: nowrap; color: #f7f6e9; background: #e5f0d51c; border: 1px solid #e5f0d535; border-radius: 8px; }
+  .count-entry { display: inline-flex; align-items: baseline; gap: 3px; font-size: .75rem; }
+  .count-control input { width: calc(var(--count-digits, 1) * 1ch + 3px); font-weight: 650; text-align: center; }
+  .count-step { display: grid; place-items: center; width: 27px; height: 29px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; font-size: 1rem; }
+  .count-step:hover:not(:disabled) { background: #e5f0d535; }
+  .count-step:focus-visible { outline: 2px solid #d5eab6; outline-offset: 0; }
   .summary-reset { color: #e8efd6; width: 22px; height: 22px; }
   .summary-reset:hover:not(:disabled) { color: #fff; background: #e5f0d52a; }
   .summary-reset .icon { width: 14px; height: 14px; }
@@ -256,6 +260,7 @@
   }
   @media (pointer: coarse) {
     .button, .split-button, .icon-button:not(.auto-button), .party-controls button { min-height: 42px; }
+    .count-step { width: 32px; height: 42px; }
     .field, select, .party-name { font-size: 16px; }
     .chart-track { --period-width: 44px; }
   }
@@ -313,7 +318,11 @@
             <label class="summary-stat-label" for="months-total"><i class="dot months" aria-hidden="true"></i> Cuotas mensuales</label>
             <div class="monthly-value">
               <input class="summary-input summary-stat-value" id="months-total" inputmode="decimal" autocomplete="off" aria-label="Monto total de las cuotas mensuales">
-              <label class="count-control"><input class="summary-input" id="count" role="spinbutton" aria-valuemin="0" aria-label="Cantidad de cuotas" inputmode="numeric" autocomplete="off"> <span id="count-unit">cuotas</span></label>
+              <div class="count-control" role="group" aria-label="Cambiar la cantidad de cuotas">
+                <button class="count-step" id="fewer-payments" type="button" aria-label="Quitar una cuota">−</button>
+                <label class="count-entry"><input class="summary-input" id="count" role="spinbutton" aria-valuemin="0" aria-label="Cantidad de cuotas" inputmode="numeric" autocomplete="off"> <span id="count-unit">cuotas</span></label>
+                <button class="count-step" id="more-payments" type="button" aria-label="Agregar una cuota">+</button>
+              </div>
               <button class="icon-button summary-reset" id="reset-months-total" type="button" aria-label="Calcular las cuotas según el saldo" title="Calcular las cuotas según el saldo" hidden></button>
             </div>
           </div>
@@ -977,6 +986,8 @@
     $('count').setAttribute('aria-valuenow', plan.count);
     $('count').style.setProperty('--count-digits', String(plan.count).length);
     setText($('count-unit'), plan.count === 1 ? 'cuota' : 'cuotas');
+    $('fewer-payments').disabled = plan.count === 0;
+    $('more-payments').disabled = plan.count === MAX_MONTHS;
     const monthlyTotal = money(result.scheduled - plan.deposit);
     setInput($('months-total'), monthlyTotal);
     $('months-total').style.setProperty('--amount-chars', monthlyTotal.length);
@@ -1061,6 +1072,13 @@
     // Hidden months retain their amounts and overrides if the count is raised again.
     plan.count = Math.min(MAX_MONTHS, Math.max(0, count));
     update();
+  }
+
+  function stepCount(delta) {
+    setCount(plan.count + delta);
+    const input = $('count');
+    input.value = input.dataset.display;
+    input.removeAttribute('aria-invalid');
   }
 
   function setMonthlyTotal(amount) {
@@ -1286,6 +1304,9 @@
   window.addEventListener('storage', (event) => {
     if (event.key === null || event.key.startsWith(savedPlanPrefix) || event.key.startsWith(pinnedPlanPrefix)) refreshNamedPlans();
   });
+  $('fewer-payments').addEventListener('click', () => stepCount(-1));
+  $('more-payments').addEventListener('click', () => stepCount(1));
+  $('count').addEventListener('focus', (event) => event.target.select());
   $('count').addEventListener('input', (event) => {
     const input = event.target;
     if (/^\d{1,3}$/.test(input.value) && Number(input.value) <= MAX_MONTHS) {
@@ -1296,8 +1317,7 @@
   $('count').addEventListener('keydown', (event) => {
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
     event.preventDefault();
-    setCount(plan.count + (event.key === 'ArrowUp' ? 1 : -1));
-    finishEditing(event);
+    stepCount(event.key === 'ArrowUp' ? 1 : -1);
   });
   $('price').addEventListener('input', (event) => {
     formatAmountEdit(event);

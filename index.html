@@ -381,7 +381,7 @@
 <dialog id="split-dialog" aria-labelledby="dialog-title">
   <form class="pad" id="split-form">
     <div class="dialog-head"><div><h2 id="dialog-title"></h2><p class="help" id="dialog-amount"></p></div><button class="icon-button" type="button" id="close-split" aria-label="Cancelar"></button></div>
-    <p class="help" style="margin-top: 11px">Mové un deslizador para repartir el saldo entre las partes sin candado. Podés trabar hasta dos aportes.</p>
+    <p class="help" style="margin-top: 11px">Editá un monto o mové su deslizador para repartir el saldo entre las partes sin candado. Podés trabar hasta dos aportes.</p>
     <div id="dialog-fields" class="dialog-fields"></div>
     <p id="split-lock-note" class="help" hidden>Dejá al menos dos aportes sin candado para mover los deslizadores.</p>
     <p id="dialog-status" class="help" aria-live="polite"></p>
@@ -1128,24 +1128,35 @@
     return { fixed, valid: !invalid && left >= 0 && (left === 0 || automatic) };
   }
 
-  function adjustSplitWithSlider(slider) {
-    const index = Number(slider.dataset.splitRange);
-    if (splitGesture?.slider !== slider) splitGesture = { slider, shares: splitShares };
+  function sliderContribution(slider, amount, available) {
+    const increment = splitLocks.size ? 100 : 1;
+    const maximum = Math.floor(available / increment) * increment;
+    const maxStep = maximum ? Math.max(1, Math.round(maximum / amount * SPLIT_SLIDER_STEPS)) : 0;
+    const step = Math.min(slider.valueAsNumber, maxStep);
+    if (slider.valueAsNumber !== step) slider.value = step;
+    if (step === maxStep) return maximum;
+    return Math.min(maximum, Math.round(amount * (step / SPLIT_SLIDER_STEPS) / increment) * increment);
+  }
+
+  function adjustSplit(control) {
+    if (control.disabled || control.readOnly) return;
+    const range = control.hasAttribute('data-split-range');
+    const index = Number(range ? control.dataset.splitRange : control.dataset.contribution);
+    if (splitGesture?.control !== control) splitGesture = { control, shares: splitShares };
     const amount = result.rows[editing].amount;
     const frozen = plan.parties.map((party, partyIndex) => splitLocks.has(party.id) ? splitShares[partyIndex] : null);
     const available = amount - sum(frozen);
-    const maxStep = Math.max(1, Math.round(available / amount * SPLIT_SLIDER_STEPS));
-    const step = Math.min(slider.valueAsNumber, maxStep);
-    const selected = step > 0 && step === maxStep ? available : Math.min(available, Math.round(amount * (step / SPLIT_SLIDER_STEPS)));
-    if (slider.valueAsNumber !== step) slider.value = step;
+    const selected = range ? sliderContribution(control, amount, available) : parseAmount(control.value);
     const eligible = frozen.map((share, partyIndex) => share === null && partyIndex !== index ? 1 : 0);
-    const weights = splitGesture.shares.map((share, partyIndex) => share * eligible[partyIndex]);
-    const redistributed = divide(available - selected, sum(weights) ? weights : eligible);
-    redistributed[index] = selected;
-    $('dialog-fields').querySelectorAll('[data-contribution]').forEach((input, partyIndex) => {
-      if (frozen[partyIndex] === null) input.value = money(redistributed[partyIndex]);
-    });
-    renderSplitDraft(slider);
+    if (selected !== null && selected <= available && (sum(eligible) || selected === available)) {
+      const weights = splitGesture.shares.map((share, partyIndex) => share * eligible[partyIndex]);
+      const redistributed = divide(available - selected, sum(weights) ? weights : eligible);
+      redistributed[index] = selected;
+      $('dialog-fields').querySelectorAll('[data-contribution]').forEach((input, partyIndex) => {
+        if (frozen[partyIndex] === null && input !== control) input.value = money(redistributed[partyIndex]);
+      });
+    }
+    renderSplitDraft(range ? control : null);
   }
 
   function openSplit(index) {
@@ -1161,7 +1172,7 @@
       return `<div class="split-row" style="--party-color:${color(party)}">
         <span class="split-party"><i class="dot" aria-hidden="true"></i><span>${name}</span></span>
         <input class="split-range" type="range" min="0" max="${SPLIT_SLIDER_STEPS}" data-split-range="${partyIndex}" aria-label="Proporción del aporte de ${name}">
-        <input class="field" data-contribution inputmode="decimal" autocomplete="off" aria-label="Monto del aporte de ${name}" value="${fixed === undefined ? '' : money(fixed)}">
+        <input class="field" data-contribution="${partyIndex}" inputmode="decimal" autocomplete="off" aria-label="Monto del aporte de ${name}" value="${fixed === undefined ? '' : money(fixed)}">
         <button class="icon-button split-lock" type="button" data-split-lock="${partyIndex}" aria-label="Trabar importe de ${name}"></button>
       </div>`;
     }).join('');
@@ -1385,15 +1396,13 @@
     update();
   });
   $('dialog-fields').addEventListener('input', (event) => {
-    if (event.target.matches('[data-split-range]')) {
-      adjustSplitWithSlider(event.target);
-    } else {
-      splitGesture = null;
-      formatAmountEdit(event);
-      renderSplitDraft();
-    }
+    if (event.target.hasAttribute('data-contribution')) formatAmountEdit(event);
+    adjustSplit(event.target);
   });
-  $('dialog-fields').addEventListener('change', () => { splitGesture = null; });
+  $('dialog-fields').addEventListener('change', (event) => {
+    splitGesture = null;
+    if (event.target.hasAttribute('data-split-range')) renderSplitDraft();
+  });
   $('dialog-fields').addEventListener('click', (event) => {
     const button = event.target.closest('[data-split-lock]');
     if (!button || button.disabled) return;

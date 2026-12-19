@@ -116,11 +116,15 @@
   .button .icon { width: 15px; height: 15px; }
   .primary { background: var(--pine); border-color: var(--pine); color: #fffef8; }
   .primary:hover:not(:disabled) { background: #355848; border-color: #355848; }
-  .payment-chart { --chart-height: 242px; --chart-running: #315c85; --chart-unassigned: #d9ded5; }
+  .payment-chart { --chart-height: 242px; --chart-running: #213c31; --chart-unassigned: #d9ded5; }
   .payment-chart .card-head { flex-wrap: wrap; align-items: baseline; }
   .chart-summary, .chart-legend, .chart-breakdown { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; font-size: .77rem; }
   .chart-summary, .chart-legend { color: var(--muted); }
   .chart-summary strong, .chart-breakdown b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .chart-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 12px; }
+  .chart-controls .party-controls { margin-top: 0; }
+  .chart-party-filter { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: .76rem; color: var(--muted); }
+  .chart-party-filter select { max-width: 172px; min-width: 0; padding: 5px 8px; border: 1px solid #dfe4d8; border-radius: 7px; background: var(--card); color: var(--ink); }
   .chart-legend { margin-block: 12px 6px; }
   .chart-legend > span, .chart-breakdown > span { display: inline-flex; align-items: center; min-width: 0; gap: 5px; overflow-wrap: anywhere; }
   .chart-line-key { display: inline-block; width: 14px; height: 2px; flex: 0 0 14px; background: var(--chart-running); }
@@ -142,6 +146,7 @@
   .chart-period:focus-visible span { outline: 2px solid var(--green); outline-offset: 1px; }
   .chart-detail { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 9px 12px; margin-top: 8px; background: #f5f7ef; border-radius: 9px; font-size: .78rem; }
   .chart-detail strong { font-variant-numeric: tabular-nums; }
+  .chart-party-totals { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: baseline; gap: 3px 10px; padding-top: 5px; border-top: 1px solid var(--line); }
   .schedule .card-head { padding: 22px 24px 17px; }
   .table-scroll { overflow-x: auto; }
   table { width: 100%; text-align: left; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -188,7 +193,7 @@
   .party-detail { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px; color: var(--muted); margin: 1px 32px 0 22px; font-size: .74rem; }
   .party-weight { display: flex; align-items: center; gap: 5px; }
   .party-weight input { width: 59px; padding: 3px 5px; height: 27px; font-size: .76rem; }
-  .party-difference { color: var(--error); }
+  .party-scheduled[data-difference="true"] { color: var(--error); }
   .party-tools { margin-top: 12px; padding-top: 12px; border-top: 1px solid #eef0e8; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
   .party-tools .help { margin: 0; }
   .footer { font-size: .79rem; color: var(--muted); padding: 18px 0 26px; display: flex; gap: 12px; flex-wrap: wrap; justify-content: space-between; }
@@ -334,8 +339,15 @@
           <h2 id="payment-chart-title">Cronograma visual</h2>
           <div class="chart-summary"><span>Programado <strong id="chart-total"></strong></span><span id="chart-balance" class="error" hidden></span></div>
         </div>
+        <div class="chart-controls">
+          <div class="party-controls" role="group" aria-label="Vista del acumulado">
+            <button id="chart-total-view" type="button" aria-pressed="true">Total</button>
+            <button id="chart-party-view" type="button" aria-pressed="false">Por parte</button>
+          </div>
+          <label class="chart-party-filter" id="chart-party-filter" hidden>Parte <select id="chart-party" aria-label="Parte para el acumulado"><option value="">Todas las partes</option></select></label>
+        </div>
         <div class="chart-legend" id="chart-legend"></div>
-        <div class="chart-axis-head" aria-hidden="true"><span>Por cuota</span><span>Acumulado</span></div>
+        <div class="chart-axis-head" aria-hidden="true"><span>Por cuota</span><span id="chart-running-label">Acumulado total</span></div>
         <div class="chart-frame">
           <div class="chart-axis" id="chart-payment-axis" aria-hidden="true"></div>
           <div class="chart-scroll">
@@ -411,7 +423,7 @@
   const storageKey = 'planificador-terreno.demo.es-AR.v1';
   const savedPlanPrefix = `${storageKey}.saved.`;
   const pinnedPlanPrefix = `${storageKey}.pinned.`;
-  const colors = ['#547e60', '#bd7954', '#84846a', '#58768e', '#936d90', '#b39046', '#648d88', '#aa686a'];
+  const colors = ['#1266ad', '#c25313', '#00846b', '#863dae', '#a72e65', '#806100', '#147b99', '#a13c30'];
   const numberFormat = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const percentFormat = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
   const timeFormat = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
@@ -421,7 +433,7 @@
   const safe = (text) => String(text).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   const title = (index) => index ? `Cuota ${index}` : 'Seña';
   const partyName = (party, index) => party.name.trim() || `Parte ${index + 1}`;
-  const color = (party) => colors[(party.id - 1) % colors.length];
+  const color = (party) => colors[party.id - 1] ?? `hsl(${(party.id * 137.508) % 360}, 62%, ${38 + (party.id % 3) * 5}%)`;
   const savedPlanKey = (name) => savedPlanPrefix + name.normalize('NFC').toLocaleLowerCase('es-AR');
   const pinKey = (key) => pinnedPlanPrefix + key.slice(savedPlanPrefix.length);
 
@@ -607,6 +619,7 @@
     }
     if (!saved) return false;
     plan = saved.plan;
+    chartPartyId = 0;
     draftRevision = saved.savedAt ?? 0;
     namedSaveProblem = '';
     $('pin-load-error').hidden = true;
@@ -798,7 +811,7 @@
         <span class="party-target"></span><button type="button" class="icon-button" data-remove="${index}">${icon('close')}</button>
       </div><div class="party-detail"><span class="party-percent"></span>
         <label class="party-weight">Peso <input class="field" inputmode="decimal" data-weight="${index}" autocomplete="off" aria-label="Peso de la parte ${index + 1}"></label>
-        <span class="party-difference" hidden></span>
+        <span class="party-scheduled"></span>
       </div></li>`).join('');
   }
 
@@ -831,6 +844,52 @@
     return { ceiling: divisions * step, ticks: Array.from({ length: divisions + 1 }, (_, index) => index * step) };
   }
 
+  function chartPartyIndexes() {
+    return plan.parties.flatMap((party, index) => !chartPartyId || party.id === chartPartyId ? [index] : []);
+  }
+
+  function chartRunningLines(totalColor) {
+    if (!chartByParty) return [{ values: chartRows.map((row) => row.running), colors: [totalColor] }];
+    const lines = new Map();
+    for (const index of chartPartyIndexes()) {
+      const values = chartRows.map((row) => row.runningShares[index]);
+      const key = values.join(',');
+      if (!lines.has(key)) lines.set(key, { values, colors: [] });
+      lines.get(key).colors.push(color(plan.parties[index]));
+    }
+    return [...lines.values()];
+  }
+
+  function drawRunningLine(context, line, x, y) {
+    context.beginPath();
+    context.lineWidth = 2.5;
+    line.values.forEach((value, index) => {
+      if (index) context.lineTo(x(index), y(value));
+      else context.moveTo(x(index), y(value));
+    });
+    // Draw coincident series at their real values, alternating their colors along the shared path.
+    const dashLength = 7;
+    context.setLineDash(line.colors.length > 1 ? [dashLength, dashLength * (line.colors.length - 1)] : []);
+    line.colors.forEach((stroke, index) => {
+      context.strokeStyle = stroke;
+      context.lineDashOffset = -dashLength * index;
+      context.stroke();
+    });
+    context.setLineDash([]);
+    context.lineDashOffset = 0;
+
+    const arc = 2 * Math.PI / line.colors.length;
+    line.values.forEach((value, index) => {
+      line.colors.forEach((fill, slice) => {
+        context.beginPath();
+        context.fillStyle = fill;
+        context.moveTo(x(index), y(value));
+        context.arc(x(index), y(value), 3.25, arc * slice, arc * (slice + 1));
+        context.fill();
+      });
+    });
+  }
+
   function drawPaymentChart() {
     const canvas = $('chart-canvas');
     const width = canvas.clientWidth;
@@ -850,7 +909,7 @@
     context.clearRect(0, 0, width, height);
 
     const styles = getComputedStyle(canvas);
-    const line = styles.getPropertyValue('--chart-running').trim();
+    const lines = chartRunningLines(styles.getPropertyValue('--chart-running').trim());
     const target = styles.getPropertyValue('--rust').trim();
     const excess = styles.getPropertyValue('--error').trim();
     const grid = styles.getPropertyValue('--line').trim();
@@ -858,7 +917,9 @@
     const top = 20;
     const bottom = height - 26;
     const left = chartScale(Math.max(...chartRows.map((row) => row.amount - Math.min(0, row.difference))));
-    const right = chartScale(Math.max(plan.price, result.scheduled));
+    const focusedParty = chartByParty && chartPartyId ? chartPartyIndexes()[0] : null;
+    const targetAmount = chartByParty ? result.targets[focusedParty] ?? 0 : plan.price;
+    const right = chartScale(Math.max(targetAmount, ...lines.map(({ values }) => values.at(-1))));
     const y = (value, scale) => bottom - value / scale.ceiling * (bottom - top);
     const step = width / chartRows.length;
     const x = (index) => step * (index + 0.5);
@@ -900,27 +961,14 @@
       }
     });
 
-    if (plan.price > 0) {
-      const targetY = y(plan.price, right);
+    if (targetAmount > 0) {
+      const targetY = y(targetAmount, right);
       drawRule(targetY, target, [5, 4]);
       context.font = '11px "Segoe UI", sans-serif';
       context.fillStyle = target;
-      context.fillText(`Precio del terreno · ${chartTickLabel(plan.price)}`, 5, targetY - 5);
+      context.fillText(`${chartByParty ? 'Aporte objetivo' : 'Precio del terreno'} · ${chartTickLabel(targetAmount)}`, 5, targetY - 5);
     }
-    context.beginPath();
-    context.strokeStyle = line;
-    context.lineWidth = 2.25;
-    chartRows.forEach((row, index) => {
-      if (index) context.lineTo(x(index), y(row.running, right));
-      else context.moveTo(x(index), y(row.running, right));
-    });
-    context.stroke();
-    context.fillStyle = line;
-    chartRows.forEach((row, index) => {
-      context.beginPath();
-      context.arc(x(index), y(row.running, right), 3, 0, 2 * Math.PI);
-      context.fill();
-    });
+    lines.forEach((line) => drawRunningLine(context, line, x, (amount) => y(amount, right)));
   }
 
   function chartDot(name, fill) {
@@ -932,14 +980,31 @@
     const shares = row.shares.map((share, index) => share ? chartDot(`${partyName(plan.parties[index], index)} ${money(share)}`, color(plan.parties[index])) : '');
     if (row.difference > 0) shares.push(chartDot(`Sin asignar ${money(row.difference)}`, 'var(--chart-unassigned)'));
     if (row.difference < 0) shares.push(`<span class="error">Aportes excedidos ${money(-row.difference)}</span>`);
-    $('chart-detail').innerHTML = `<strong>${title(chartSelection)}</strong><span>Monto <strong>${money(row.amount)}</strong></span><div class="chart-breakdown">${shares.join('')}</div><span class="chart-running-detail">Acumulado <strong>${money(row.running)}</strong></span>`;
+    const cumulative = chartByParty
+      ? `<div class="chart-party-totals"><strong>Acumulado por parte</strong><div class="chart-breakdown">${chartPartyIndexes().map((index) => chartDot(`${partyName(plan.parties[index], index)} ${money(row.runningShares[index])}`, color(plan.parties[index]))).join('')}</div></div>`
+      : `<span class="chart-running-detail">Acumulado <strong>${money(row.running)}</strong></span>`;
+    $('chart-detail').innerHTML = `<strong>${title(chartSelection)}</strong><span>Monto <strong>${money(row.amount)}</strong></span><div class="chart-breakdown">${shares.join('')}</div>${cumulative}`;
     for (const button of $('chart-periods').children) button.dataset.selected = String(Number(button.dataset.chartPeriod) === chartSelection);
   }
 
   function renderPaymentChart() {
     let running = 0;
-    chartRows = result.rows.map((row) => ({ ...row, running: running += row.amount }));
+    const runningShares = plan.parties.map(() => 0);
+    chartRows = result.rows.map((row) => ({
+      ...row,
+      running: running += row.amount,
+      runningShares: row.shares.map((share, index) => runningShares[index] += share)
+    }));
     chartSelection = Math.min(chartSelection, chartRows.length - 1);
+    $('chart-total-view').setAttribute('aria-pressed', !chartByParty);
+    $('chart-party-view').setAttribute('aria-pressed', chartByParty);
+    $('chart-party-filter').hidden = !chartByParty || plan.parties.length < 2;
+    setText($('chart-running-label'), chartByParty ? 'Acumulado por parte' : 'Acumulado total');
+    const filter = $('chart-party');
+    if (!plan.parties.some((party) => party.id === chartPartyId)) chartPartyId = 0;
+    const options = '<option value="">Todas las partes</option>' + plan.parties.map((party, index) => `<option value="${party.id}">${safe(partyName(party, index))}</option>`).join('');
+    if (filter.innerHTML !== options) filter.innerHTML = options;
+    filter.value = chartPartyId || '';
     const periods = $('chart-periods');
     if (periods.children.length !== chartRows.length) {
       $('chart-track').style.setProperty('--period-count', chartRows.length);
@@ -952,7 +1017,7 @@
     const legend = plan.parties.map((party, index) => chartDot(partyName(party, index), color(party)));
     if (chartRows.some((row) => row.difference > 0)) legend.push(chartDot('Sin asignar', 'var(--chart-unassigned)'));
     if (chartRows.some((row) => row.difference < 0)) legend.push('<span><i class="chart-line-key chart-excess-key" aria-hidden="true"></i>Monto con aportes excedidos</span>');
-    legend.push('<span><i class="chart-line-key" aria-hidden="true"></i>Acumulado</span>');
+    if (!chartByParty) legend.push('<span><i class="chart-line-key" aria-hidden="true"></i>Acumulado</span>');
     $('chart-legend').innerHTML = legend.join('');
     setText($('chart-total'), money(result.scheduled));
     const difference = plan.price - result.scheduled;
@@ -1031,9 +1096,9 @@
       setText(target, money(result.targets[index]));
       target.setAttribute('aria-label', `Aporte objetivo de ${money(result.targets[index])}`);
       setText(item.querySelector('.party-percent'), `${percentFormat.format(share)} % del precio`);
-      const partyDifference = item.querySelector('.party-difference');
-      partyDifference.hidden = result.targets[index] === result.paid[index];
-      setText(partyDifference, `${money(result.paid[index])} previstos`);
+      const scheduled = item.querySelector('.party-scheduled');
+      scheduled.dataset.difference = String(result.targets[index] !== result.paid[index]);
+      setText(scheduled, `${money(result.paid[index])} programados`);
     });
     Array.from($('schedule-rows').children).forEach((rowElement, index) => {
       setInput(rowElement.querySelector('[data-amount]'), money(result.rows[index].amount));
@@ -1207,6 +1272,8 @@
   let result;
   let chartRows = [];
   let chartSelection = 1;
+  let chartByParty = false;
+  let chartPartyId = 0;
   let editing = null;
   let splitShares = [];
   let splitGesture = null;
@@ -1409,6 +1476,7 @@
   $('preset').addEventListener('change', (event) => {
     if (!event.target.value) return;
     plan = preset(event.target.value);
+    chartPartyId = 0;
     draftRevision = undefined;
     namedSaveProblem = '';
     $('pin-load-error').hidden = true;
@@ -1464,6 +1532,9 @@
   });
 
   render();
+  $('chart-total-view').addEventListener('click', () => { chartByParty = false; renderPaymentChart(); });
+  $('chart-party-view').addEventListener('click', () => { chartByParty = true; renderPaymentChart(); });
+  $('chart-party').addEventListener('change', (event) => { chartPartyId = Number(event.target.value); renderPaymentChart(); });
   for (const event of ['click', 'focusin', 'pointerover']) $('chart-periods').addEventListener(event, selectChartPeriod);
   new ResizeObserver(drawPaymentChart).observe($('chart-track'));
   refreshNamedPlans();

@@ -35,10 +35,23 @@
   h1 { font-size: clamp(2.5rem, 5.25vw, 4.2rem); line-height: 1.02; letter-spacing: -.065em; }
   h2 { font-size: 1.65rem; letter-spacing: -.045em; line-height: 1.15; }
   .wrap { width: min(1240px, calc(100% - 88px)); margin-inline: auto; }
-  .site-header { border-bottom: 1px solid #e3e4da; }
-  .topbar { min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .site-header { position: sticky; top: 0; z-index: 3; background: var(--paper); border-bottom: 1px solid #e3e4da; }
+  .topbar { min-height: 66px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px 19px; padding-block: 10px; }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: .87rem; }
-  .brand-mark { display: grid; place-items: center; width: 33px; height: 33px; border-radius: 10px; background: var(--pine); color: #e9efce; }
+  .brand-mark { display: grid; place-items: center; flex: 0 0 33px; height: 33px; border-radius: 10px; background: var(--pine); color: #e9efce; }
+  .header-plan { padding-left: 18px; border-left: 1px solid #dbded2; }
+  .current-plan, .plan-statuses { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; }
+  .header-label, .plan-statuses { color: var(--muted); font-size: .76rem; }
+  #current-plan-name { font-size: .9rem; overflow-wrap: anywhere; }
+  .autosave { display: inline-flex; align-items: center; gap: 5px; }
+  .autosave::before { content: ""; flex: 0 0 6px; height: 6px; border-radius: 50%; background: #8d9688; }
+  .autosave[data-state="saved"]::before { background: #508465; }
+  .autosave[data-state="error"], .named-update { color: var(--error); }
+  .autosave[data-state="error"]::before { background: var(--error); }
+  .pinned-plans { display: flex; align-items: baseline; gap: 10px; padding: 0 0 9px; }
+  .pinned-list { min-width: 0; display: flex; gap: 5px; overflow-x: auto; padding: 3px; }
+  .pinned-list .button { display: block; flex: 0 0 auto; min-height: 29px; padding: 4px 9px; max-width: min(100%, 240px); overflow: hidden; text-overflow: ellipsis; }
+  .pinned-list .button[aria-current="true"] { background: var(--pale); border-color: #b6c9b7; color: var(--pine); }
   .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
   .intro { display: flex; align-items: end; justify-content: space-between; gap: 25px; padding: 43px 0 27px; }
   .intro p { color: var(--muted); margin-top: 12px; font-size: 1rem; }
@@ -146,12 +159,15 @@
   .dialog-head { display: flex; justify-content: space-between; gap: 10px; }
   .dialog-head .icon-button { width: 32px; }
   .dialog-fields { display: grid; gap: 7px; margin-block: 16px; }
-  .split-row { display: grid; grid-template-columns: minmax(65px, 1fr) minmax(52px, 1.35fr) minmax(94px, 1fr); gap: 9px; align-items: center; font-size: .88rem; }
+  .split-row { display: grid; grid-template-columns: minmax(54px, 1fr) minmax(42px, 1.35fr) minmax(83px, 1fr) 34px; gap: 6px; align-items: center; font-size: .88rem; }
   .split-party { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
   .split-range { width: 100%; min-width: 0; min-height: 36px; margin: 0; accent-color: var(--party-color); cursor: pointer; }
   .split-range:disabled { cursor: default; }
   .dialog-fields .field { min-height: 36px; height: auto; padding-inline: 7px; text-align: right; }
   .dialog-fields .field::placeholder { color: var(--muted); opacity: 1; }
+  .dialog-fields .field[readonly] { background: #edf3ea; }
+  .split-lock .icon { width: 16px; height: 16px; }
+  .split-lock[aria-pressed="true"] { background: var(--pale); color: var(--pine); }
   .dialog-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; }
   .dialog-foot > div { display: flex; gap: 6px; }
   .plan-save-form { margin-top: 19px; }
@@ -162,6 +178,7 @@
   .saved-plans li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; }
   .saved-plans li + li { border-top: 1px solid var(--line); }
   .saved-plans span { overflow-wrap: anywhere; }
+  .saved-plan-actions { display: flex; flex-shrink: 0; gap: 5px; }
   .error { color: var(--error); }
   [hidden] { display: none !important; }
   @media (max-width: 980px) {
@@ -174,6 +191,8 @@
     td, tbody th, thead th { padding-inline: 7px; }
   }
   @media (max-width: 760px) {
+    .topbar { grid-template-columns: minmax(0, 1fr) auto; }
+    .header-plan { grid-column: 1 / -1; grid-row: 2; padding-left: 0; border-left: 0; }
     .dashboard { display: flex; flex-direction: column; gap: 14px; }
     .column { display: contents; }
     .dashboard > .column > * { width: 100%; }
@@ -205,8 +224,19 @@
 <header class="site-header">
   <div class="wrap topbar">
     <div class="brand"><span class="brand-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5-9-5Z M3 13l9 5 9-5 M3 17l9 5 9-5"/></svg></span> Travesía al Terreno</div>
+    <div class="header-plan">
+      <div class="current-plan"><span class="header-label">Plan actual</span><strong id="current-plan-name" aria-live="polite"></strong></div>
+      <div class="plan-statuses">
+        <span class="autosave" id="autosave-status" role="status"></span>
+        <span class="named-update" id="named-update-status" role="status" hidden>Falta actualizar el plan guardado</span>
+        <span class="error" id="pin-load-error" role="status" hidden>No se pudo cargar el plan.</span>
+      </div>
+    </div>
     <button class="button" type="button" id="my-plans" aria-haspopup="dialog">Mis planes</button>
   </div>
+  <nav class="wrap pinned-plans" id="pinned-plans" aria-label="Planes fijados" hidden>
+    <span class="header-label">Fijados</span><div class="pinned-list" id="pinned-list"></div>
+  </nav>
 </header>
 <main class="wrap">
   <div class="intro">
@@ -259,7 +289,7 @@
       </section>
     </div>
   </div>
-  <footer class="footer"><span id="preset-note"></span><span id="saved-note" role="status"></span></footer>
+  <footer class="footer"><span id="preset-note"></span></footer>
 </main>
 <dialog id="plans-dialog" aria-labelledby="plans-title">
   <div class="pad">
@@ -281,8 +311,9 @@
 <dialog id="split-dialog" aria-labelledby="dialog-title">
   <form class="pad" id="split-form">
     <div class="dialog-head"><div><h2 id="dialog-title"></h2><p class="help" id="dialog-amount"></p></div><button class="icon-button" type="button" id="close-split" aria-label="Cancelar"></button></div>
-    <p class="help" style="margin-top: 11px">Mové un deslizador para ajustar los demás aportes. Borrá un monto para que se calcule automáticamente y se muestre en gris.</p>
+    <p class="help" style="margin-top: 11px">Mové un deslizador para repartir el saldo entre las partes sin candado. Podés trabar hasta dos aportes.</p>
     <div id="dialog-fields" class="dialog-fields"></div>
+    <p id="split-lock-note" class="help" hidden>Dejá al menos dos aportes sin candado para mover los deslizadores.</p>
     <p id="dialog-status" class="help" aria-live="polite"></p>
     <div class="dialog-foot"><button class="button" type="button" id="clear-split">Borrar aportes fijos</button><div><button class="button primary" type="submit">Aplicar reparto</button></div></div>
   </form>
@@ -296,8 +327,10 @@
   const MAX_PARTIES = 50;
   const MAX_CENTS = 9_999_999_999_999;
   const SPLIT_SLIDER_STEPS = 1000;
+  const MAX_SPLIT_LOCKS = 2;
   const storageKey = 'planificador-terreno.demo.es-AR.v1';
   const savedPlanPrefix = `${storageKey}.saved.`;
+  const pinnedPlanPrefix = `${storageKey}.pinned.`;
   const colors = ['#547e60', '#bd7954', '#84846a', '#58768e', '#936d90', '#b39046', '#648d88', '#aa686a'];
   const numberFormat = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const percentFormat = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
@@ -309,6 +342,7 @@
   const partyName = (party, index) => party.name.trim() || `Parte ${index + 1}`;
   const color = (party) => colors[(party.id - 1) % colors.length];
   const savedPlanKey = (name) => savedPlanPrefix + name.normalize('NFC').toLocaleLowerCase('es-AR');
+  const pinKey = (key) => pinnedPlanPrefix + key.slice(savedPlanPrefix.length);
 
   const paths = {
     plus: '<path d="M12 5v14M5 12h14"/>',
@@ -346,20 +380,40 @@
   function loadPlan() {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
-      if (isPlan(saved)) return saved;
-    } catch { /* The planner also works when storage is unavailable. */ }
+      if (isPlan(saved)) {
+        draftState = 'saved';
+        return saved;
+      }
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) draftState = 'error';
+    }
     return preset('equal-months');
   }
 
   function savePlan() {
-    let message;
+    const draft = JSON.stringify(plan);
     try {
-      localStorage.setItem(storageKey, JSON.stringify(plan));
-      message = 'Borrador guardado en este navegador';
+      localStorage.setItem(storageKey, draft);
+      draftState = 'saved';
     } catch {
-      message = 'El navegador no pudo guardar los cambios';
+      draftState = 'error';
     }
-    setText($('saved-note'), message);
+    renderPlanHeader(draft);
+  }
+
+  function renderPlanHeader(draft = JSON.stringify(plan)) {
+    const currentKey = plan.savedName ? savedPlanKey(plan.savedName) : null;
+    const saved = namedPlans?.find(({ key }) => key === currentKey);
+    setText($('current-plan-name'), plan.savedName || 'Sin nombre');
+    const status = $('autosave-status');
+    status.dataset.state = draftState;
+    const messages = { saved: 'Borrador guardado', error: 'No se pudo guardar el borrador', initial: 'Guardado automático activado' };
+    setText(status, messages[draftState]);
+    $('named-update-status').hidden = !saved || saved.snapshot === draft;
+    for (const button of $('pinned-list').children) {
+      if (button.dataset.planKey === currentKey) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+    }
   }
 
   function readNamedPlan(key) {
@@ -396,7 +450,7 @@
         const key = localStorage.key(index);
         if (!key?.startsWith(savedPlanPrefix)) continue;
         const saved = readNamedPlan(key);
-        if (saved) plans.push({ key, name: saved.name });
+        if (saved) plans.push({ key, name: saved.name, pinned: localStorage.getItem(pinKey(key)) !== null, snapshot: JSON.stringify(saved.plan) });
       }
       namedPlans = plans.sort((a, b) => a.name.localeCompare(b.name, 'es-AR'));
     } catch {
@@ -404,20 +458,55 @@
     }
     empty.hidden = Boolean(namedPlans?.length);
     setText(empty, namedPlans ? 'Todavía no guardaste ningún plan.' : 'No se pudo acceder a los planes en este navegador.');
-    list.replaceChildren(...(namedPlans ?? []).map(({ key, name }) => {
+    list.replaceChildren(...(namedPlans ?? []).map(({ key, name, pinned }) => {
       const item = document.createElement('li');
       const label = document.createElement('span');
       label.textContent = name;
-      const button = document.createElement('button');
-      button.className = 'button';
-      button.type = 'button';
-      button.textContent = 'Cargar';
-      button.dataset.planKey = key;
-      button.setAttribute('aria-label', `Cargar el plan ${name}`);
-      item.append(label, button);
+      const actions = document.createElement('div');
+      actions.className = 'saved-plan-actions';
+      const pin = planButton(pinned ? 'Desfijar' : 'Fijar');
+      pin.dataset.pinPlan = key;
+      pin.setAttribute('aria-label', `${pin.textContent} el plan ${name}`);
+      const load = planButton('Cargar');
+      load.dataset.planKey = key;
+      load.setAttribute('aria-label', `Cargar el plan ${name}`);
+      actions.append(pin, load);
+      item.append(label, actions);
       return item;
     }));
+    const pinned = (namedPlans ?? []).filter((entry) => entry.pinned);
+    $('pinned-list').replaceChildren(...pinned.map(({ key, name }) => {
+      const button = planButton(name);
+      button.dataset.planKey = key;
+      button.title = name;
+      button.setAttribute('aria-label', `Cargar el plan ${name}`);
+      return button;
+    }));
+    $('pinned-plans').hidden = pinned.length === 0;
     syncSaveButton();
+    renderPlanHeader();
+  }
+
+  function planButton(text) {
+    const button = document.createElement('button');
+    button.className = 'button';
+    button.type = 'button';
+    button.textContent = text;
+    return button;
+  }
+
+  function loadNamedPlan(key) {
+    let saved;
+    try {
+      saved = readNamedPlan(key);
+    } catch {
+      return false;
+    }
+    if (!saved) return false;
+    plan = saved.plan;
+    $('pin-load-error').hidden = true;
+    update();
+    return true;
   }
 
   function parseAmount(text, maximum = MAX_CENTS) {
@@ -635,7 +724,7 @@
       renderSplit(rowElement.querySelector('[data-split]'), result.rows[index], index);
     });
     const example = plan.source === 'custom-contributions' ? '8 cuotas con aportes fijos' : '6 cuotas iguales';
-    setText($('preset-note'), plan.savedName ? `Plan actual · ${plan.savedName}` : `Ejemplo de partida · ${example}`);
+    setText($('preset-note'), `Ejemplo de partida · ${example}`);
   }
 
   function update() {
@@ -688,12 +777,26 @@
     splitShares = automatic
       ? calculate({ ...plan, splits: { ...plan.splits, [editing]: fixed } }).rows[editing].shares
       : plan.parties.map((party) => fixed[party.id] ?? 0);
+    const lockedTotal = sum(plan.parties.map((party, index) => splitLocks.has(party.id) ? splitShares[index] : 0));
+    const available = Math.max(0, amount - lockedTotal);
+    const freeParties = plan.parties.length - splitLocks.size;
+    const lockButtons = fields.querySelectorAll('[data-split-lock]');
     fields.querySelectorAll('[data-split-range]').forEach((slider, index) => {
+      const locked = splitLocks.has(plan.parties[index].id);
       const share = money(splitShares[index]);
       if (slider !== activeSlider) slider.value = amount ? Math.round(splitShares[index] / amount * SPLIT_SLIDER_STEPS) : 0;
       slider.setAttribute('aria-valuetext', share);
+      slider.disabled = locked || freeParties < 2 || !available;
+      inputs[index].readOnly = locked;
       inputs[index].placeholder = share;
+      const lock = lockButtons[index];
+      if (lock.getAttribute('aria-pressed') !== String(locked)) lock.innerHTML = icon(locked ? 'locked' : 'unlocked');
+      lock.setAttribute('aria-pressed', locked);
+      lock.disabled = !locked && (splitLocks.size >= MAX_SPLIT_LOCKS || inputs[index].hasAttribute('aria-invalid'));
+      lock.title = locked ? 'Destrabar importe' : 'Trabar importe';
     });
+    const note = $('split-lock-note');
+    note.hidden = !splitLocks.size || freeParties > 1 || lockedTotal > amount;
     return { fixed, valid: !invalid && left >= 0 && (left === 0 || automatic) };
   }
 
@@ -701,13 +804,18 @@
     const index = Number(slider.dataset.splitRange);
     if (splitGesture?.slider !== slider) splitGesture = { slider, shares: splitShares };
     const amount = result.rows[editing].amount;
-    const selected = Math.round(amount * (slider.valueAsNumber / SPLIT_SLIDER_STEPS));
-    const weights = splitGesture.shares.map((share, partyIndex) => partyIndex === index ? 0 : share);
-    const recipients = sum(weights) ? weights : weights.map((_, partyIndex) => partyIndex === index ? 0 : 1);
-    const redistributed = divide(amount - selected, recipients);
+    const frozen = plan.parties.map((party, partyIndex) => splitLocks.has(party.id) ? splitShares[partyIndex] : null);
+    const available = amount - sum(frozen);
+    const maxStep = Math.max(1, Math.round(available / amount * SPLIT_SLIDER_STEPS));
+    const step = Math.min(slider.valueAsNumber, maxStep);
+    const selected = step > 0 && step === maxStep ? available : Math.min(available, Math.round(amount * (step / SPLIT_SLIDER_STEPS)));
+    if (slider.valueAsNumber !== step) slider.value = step;
+    const eligible = frozen.map((share, partyIndex) => share === null && partyIndex !== index ? 1 : 0);
+    const weights = splitGesture.shares.map((share, partyIndex) => share * eligible[partyIndex]);
+    const redistributed = divide(available - selected, sum(weights) ? weights : eligible);
     redistributed[index] = selected;
     $('dialog-fields').querySelectorAll('[data-contribution]').forEach((input, partyIndex) => {
-      input.value = money(redistributed[partyIndex]);
+      if (frozen[partyIndex] === null) input.value = money(redistributed[partyIndex]);
     });
     renderSplitDraft(slider);
   }
@@ -715,6 +823,7 @@
   function openSplit(index) {
     editing = index;
     splitGesture = null;
+    splitLocks = new Set(plan.parties.map(({ id }) => id).filter((id) => plan.splitLocks?.[index]?.includes(id)));
     const amount = result.rows[index].amount;
     setText($('dialog-title'), index ? `Reparto de la cuota ${index}` : 'Reparto de la seña');
     setText($('dialog-amount'), `Monto del pago · ${money(amount)}`);
@@ -723,20 +832,23 @@
       const name = safe(partyName(party, partyIndex));
       return `<div class="split-row" style="--party-color:${color(party)}">
         <span class="split-party"><i class="dot" aria-hidden="true"></i><span>${name}</span></span>
-        <input class="split-range" type="range" min="0" max="${SPLIT_SLIDER_STEPS}" data-split-range="${partyIndex}" aria-label="Proporción del aporte de ${name}"${!amount || plan.parties.length === 1 ? ' disabled' : ''}>
+        <input class="split-range" type="range" min="0" max="${SPLIT_SLIDER_STEPS}" data-split-range="${partyIndex}" aria-label="Proporción del aporte de ${name}">
         <input class="field" data-contribution inputmode="decimal" autocomplete="off" aria-label="Monto del aporte de ${name}" value="${fixed === undefined ? '' : money(fixed)}">
+        <button class="icon-button split-lock" type="button" data-split-lock="${partyIndex}" aria-label="Trabar importe de ${name}"></button>
       </div>`;
     }).join('');
     renderSplitDraft();
     $('split-dialog').showModal();
   }
 
+  let draftState = 'initial';
   let plan = loadPlan();
   let namedPlans = null;
   let result;
   let editing = null;
   let splitShares = [];
   let splitGesture = null;
+  let splitLocks = new Set();
 
   $('minus').innerHTML = icon('minus');
   $('plus').innerHTML = icon('plus');
@@ -773,26 +885,42 @@
     showNamedPlanStatus(`Guardaste «${name}».`);
   });
   $('saved-plans').addEventListener('click', (event) => {
-    const button = event.target.closest('[data-plan-key]');
-    if (!button) return;
-    let saved;
-    try {
-      saved = readNamedPlan(button.dataset.planKey);
-    } catch {
-      saved = null;
-    }
-    if (!saved) {
+    const pin = event.target.closest('[data-pin-plan]');
+    if (pin) {
+      const key = pin.dataset.pinPlan;
+      const entry = namedPlans?.find((item) => item.key === key);
+      if (!entry) return;
+      try {
+        if (entry.pinned) localStorage.removeItem(pinKey(key));
+        else localStorage.setItem(pinKey(key), '1');
+      } catch {
+        showNamedPlanStatus('No se pudo cambiar el acceso fijado.', true);
+        return;
+      }
       refreshNamedPlans();
-      showNamedPlanStatus('No se pudo cargar ese plan.', true);
+      Array.from($('saved-plans').querySelectorAll('[data-pin-plan]')).find((button) => button.dataset.pinPlan === key)?.focus();
+      showNamedPlanStatus(entry.pinned ? `Desfijaste «${entry.name}».` : `Fijaste «${entry.name}» en el encabezado.`);
       return;
     }
-    plan = saved.plan;
-    update();
-    $('plans-dialog').close();
-    setText($('saved-note'), `Cargaste «${saved.name}».`);
+    const button = event.target.closest('[data-plan-key]');
+    if (!button) return;
+    if (loadNamedPlan(button.dataset.planKey)) {
+      $('plans-dialog').close();
+    } else {
+      refreshNamedPlans();
+      showNamedPlanStatus('No se pudo cargar ese plan.', true);
+    }
+  });
+  $('pinned-list').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-plan-key]');
+    if (!button || button.getAttribute('aria-current') === 'true') return;
+    if (!loadNamedPlan(button.dataset.planKey)) {
+      refreshNamedPlans();
+      $('pin-load-error').hidden = false;
+    }
   });
   window.addEventListener('storage', (event) => {
-    if ($('plans-dialog').open && (event.key === null || event.key.startsWith(savedPlanPrefix))) refreshNamedPlans();
+    if (event.key === null || event.key.startsWith(savedPlanPrefix) || event.key.startsWith(pinnedPlanPrefix)) refreshNamedPlans();
   });
   $('minus').addEventListener('click', () => setCount(plan.count - 1));
   $('plus').addEventListener('click', () => setCount(plan.count + 1));
@@ -853,6 +981,11 @@
     const index = Number(button.dataset.remove);
     const [removed] = plan.parties.splice(index, 1);
     Object.values(plan.splits).forEach((split) => { delete split[removed.id]; });
+    for (const [row, locks] of Object.entries(plan.splitLocks ?? {})) {
+      const remaining = locks.filter((id) => id !== removed.id);
+      if (remaining.length) plan.splitLocks[row] = remaining;
+      else delete plan.splitLocks[row];
+    }
     update();
     const next = Math.min(index, plan.parties.length - 1);
     $('party-list').querySelector(`[data-name="${next}"]`).focus();
@@ -866,13 +999,17 @@
   $('equal').addEventListener('click', () => { plan.mode = 'equal'; update(); });
   $('weighted').addEventListener('click', () => { plan.mode = 'weighted'; update(); });
   $('default-splits').addEventListener('click', () => {
-    for (let index = 0; index <= plan.count; index++) delete plan.splits[index];
+    for (let index = 0; index <= plan.count; index++) {
+      delete plan.splits[index];
+      if (plan.splitLocks) delete plan.splitLocks[index];
+    }
     update();
     $(plan.mode).focus();
   });
   $('preset').addEventListener('change', (event) => {
     if (!event.target.value) return;
     plan = preset(event.target.value);
+    $('pin-load-error').hidden = true;
     event.target.value = '';
     update();
   });
@@ -886,6 +1023,19 @@
     }
   });
   $('dialog-fields').addEventListener('change', () => { splitGesture = null; });
+  $('dialog-fields').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-split-lock]');
+    if (!button || button.disabled) return;
+    const index = Number(button.dataset.splitLock);
+    const id = plan.parties[index].id;
+    if (splitLocks.has(id)) splitLocks.delete(id);
+    else {
+      splitLocks.add(id);
+      $('dialog-fields').querySelectorAll('[data-contribution]')[index].value = money(splitShares[index]);
+    }
+    splitGesture = null;
+    renderSplitDraft();
+  });
   $('dialog-fields').addEventListener('focusout', (event) => {
     if (!event.target.matches('[data-contribution]')) return;
     const amount = parseAmount(event.target.value);
@@ -894,6 +1044,7 @@
   $('close-split').addEventListener('click', () => $('split-dialog').close());
   $('clear-split').addEventListener('click', () => {
     splitGesture = null;
+    splitLocks.clear();
     $('dialog-fields').querySelectorAll('[data-contribution]').forEach((input) => { input.value = ''; });
     renderSplitDraft();
   });
@@ -902,16 +1053,18 @@
     const { fixed, valid } = renderSplitDraft();
     if (!valid) return;
     plan.splits[editing] = fixed;
+    if (splitLocks.size) {
+      plan.splitLocks ??= {};
+      plan.splitLocks[editing] = [...splitLocks];
+    } else if (plan.splitLocks) {
+      delete plan.splitLocks[editing];
+    }
     $('split-dialog').close();
     update();
   });
 
   render();
-  if (plan.source && localStorageAvailable()) setText($('saved-note'), 'El borrador se guarda en este navegador');
-
-  function localStorageAvailable() {
-    try { return Boolean(window.localStorage); } catch { return false; }
-  }
+  refreshNamedPlans();
 })();
 </script>
 </body>

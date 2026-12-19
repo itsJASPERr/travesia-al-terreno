@@ -36,24 +36,24 @@
   h2 { font-size: 1.65rem; letter-spacing: -.045em; line-height: 1.15; }
   .wrap { width: min(1240px, calc(100% - 88px)); margin-inline: auto; }
   .site-header { position: sticky; top: 0; z-index: 3; background: var(--paper); border-bottom: 1px solid #e3e4da; }
-  .topbar { min-height: 66px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px 19px; padding-block: 10px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: .87rem; }
-  .brand-mark { display: grid; place-items: center; flex: 0 0 33px; height: 33px; border-radius: 10px; background: var(--pine); color: #e9efce; }
-  .header-plan { padding-left: 18px; border-left: 1px solid #dbded2; }
-  .current-plan, .plan-statuses { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; }
-  .header-label, .plan-statuses { color: var(--muted); font-size: .76rem; }
-  #current-plan-name { font-size: .9rem; overflow-wrap: anywhere; }
+  .topbar { min-height: 53px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px 14px; padding-block: 5px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: .87rem; }
+  .brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--pine); color: #e9efce; }
+  .header-plan { display: flex; align-items: center; gap: 6px; min-width: 0; padding-left: 13px; border-left: 1px solid #dbded2; }
+  .header-label { color: var(--muted); font-size: .73rem; white-space: nowrap; }
+  #current-plan-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
   .header-actions { display: flex; align-items: center; gap: 6px; }
-  .autosave-interval { display: inline-flex; align-items: center; gap: 4px; }
-  .autosave-interval select { border: 1px solid #dadfd3; border-radius: 5px; background: var(--card); padding: 0 3px; color: var(--ink); font-size: inherit; }
-  .autosave { display: inline-flex; align-items: center; gap: 5px; }
-  .autosave::before { content: ""; flex: 0 0 6px; height: 6px; border-radius: 50%; background: #8d9688; }
-  .autosave[data-state="saved"]::before { background: #508465; }
-  .autosave[data-state="error"], .named-save-status[data-alert="true"] { color: var(--error); }
-  .autosave[data-state="error"]::before { background: var(--error); }
-  .pinned-plans { display: flex; align-items: baseline; gap: 10px; padding: 0 0 9px; }
+  .save-state { flex: 0 0 auto; position: relative; }
+  .save-state .icon-button { width: 32px; height: 32px; }
+  .save-state .icon-button[data-state="saved"] { color: var(--green); }
+  .save-state .icon-button[data-state="pending"] { color: var(--rust); }
+  .save-state .icon-button[data-state="error"] { color: var(--error); }
+  .save-tooltip { position: absolute; z-index: 5; top: 100%; left: 0; width: max-content; max-width: min(252px, calc(100vw - 24px)); padding: 9px 11px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 14px #2637251a; color: var(--ink); font-size: .77rem; }
+  .save-tooltip p + p { margin-top: 4px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .pinned-plans { display: flex; align-items: baseline; gap: 7px; padding-bottom: 4px; }
   .pinned-list { min-width: 0; display: flex; gap: 5px; overflow-x: auto; padding: 3px; }
-  .pinned-list .button { display: block; flex: 0 0 auto; min-height: 29px; padding: 4px 9px; max-width: min(100%, 240px); overflow: hidden; text-overflow: ellipsis; }
+  .pinned-list .button { display: block; flex: 0 0 auto; min-height: 25px; padding: 2px 8px; max-width: min(100%, 240px); overflow: hidden; text-overflow: ellipsis; }
   .pinned-list .button[aria-current="true"] { background: var(--pale); border-color: #b6c9b7; color: var(--pine); }
   .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
   .intro { display: flex; align-items: end; justify-content: space-between; gap: 25px; padding: 43px 0 27px; }
@@ -200,8 +200,9 @@
     td, tbody th, thead th { padding-inline: 7px; }
   }
   @media (max-width: 760px) {
-    .topbar { grid-template-columns: minmax(0, 1fr) auto; }
-    .header-plan { grid-column: 1 / -1; grid-row: 2; padding-left: 0; border-left: 0; }
+    .topbar { column-gap: 8px; }
+    .brand-name, .header-plan .header-label { display: none; }
+    .header-plan { padding-left: 0; border-left: 0; gap: 3px; }
     .dashboard { display: flex; flex-direction: column; gap: 14px; }
     .column { display: contents; }
     .dashboard > .column > * { width: 100%; }
@@ -214,7 +215,6 @@
   }
   @media (max-width: 435px) {
     .wrap { width: calc(100% - 26px); }
-    #my-plans .icon { display: none; }
     .header-actions .button { padding-inline: 7px; }
     .purchase-value[data-long="true"] { font-size: 1.5rem; }
     .schedule .card-head { flex-wrap: wrap; }
@@ -222,6 +222,9 @@
     .mini-labels span { font-size: .68rem; }
     th:first-child, td:first-child { padding-left: 12px; }
     th:last-child, td:last-child { padding-right: 12px; }
+  }
+  @media (max-width: 390px) {
+    #my-plans .header-action-label { display: none; }
   }
   @media (pointer: coarse) {
     .button, .split-button, .icon-button:not(.auto-button), .party-controls button { min-height: 42px; }
@@ -232,32 +235,28 @@
 <body>
 <header class="site-header">
   <div class="wrap topbar">
-    <div class="brand"><span class="brand-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5-9-5Z M3 13l9 5 9-5 M3 17l9 5 9-5"/></svg></span> Travesía al Terreno</div>
-    <div class="header-plan">
-      <div class="current-plan"><span class="header-label">Plan actual</span><strong id="current-plan-name" aria-live="polite"></strong></div>
-      <div class="plan-statuses">
-        <span class="autosave" id="autosave-status" role="status"></span>
-        <span class="named-save-status" id="named-save-status" role="status" hidden></span>
-        <label class="autosave-interval">Autoguardado del plan
-          <select id="autosave-interval" aria-label="Intervalo de autoguardado del plan">
-            <option value="0">Manual</option>
-            <option value="15">15 s</option>
-            <option value="30" selected>30 s</option>
-            <option value="60">1 min</option>
-            <option value="120">2 min</option>
-          </select>
-        </label>
-        <span class="error" id="pin-load-error" role="status" hidden>No se pudo cargar el plan.</span>
+    <div class="brand" aria-label="Travesía al Terreno"><span class="brand-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5-9-5Z M3 13l9 5 9-5 M3 17l9 5 9-5"/></svg></span><span class="brand-name">Travesía al Terreno</span></div>
+    <div class="header-plan" role="group" aria-label="Plan actual">
+      <span class="header-label" aria-hidden="true">Plan actual</span>
+      <strong id="current-plan-name" aria-live="polite"></strong>
+      <div class="save-state" id="save-state">
+        <button class="icon-button" type="button" id="save-state-icon" aria-label="Estado de guardado" aria-describedby="save-tooltip" aria-controls="save-tooltip" aria-expanded="false"></button>
+        <div class="save-tooltip" id="save-tooltip" role="tooltip" hidden>
+          <p id="autosave-status"></p>
+          <p id="named-save-status" hidden></p>
+        </div>
       </div>
+      <span class="sr-only" id="save-announcement" role="status"></span>
     </div>
     <div class="header-actions">
       <button class="button primary" type="button" id="save-current-plan">Guardar</button>
-      <button class="button" type="button" id="my-plans" aria-haspopup="dialog">Mis planes</button>
+      <button class="button" type="button" id="my-plans" aria-label="Mis planes" title="Mis planes" aria-haspopup="dialog"><span class="header-action-label">Mis planes</span></button>
     </div>
   </div>
   <nav class="wrap pinned-plans" id="pinned-plans" aria-label="Planes fijados" hidden>
     <span class="header-label">Fijados</span><div class="pinned-list" id="pinned-list"></div>
   </nav>
+  <p class="wrap help error" id="pin-load-error" role="status" hidden>No se pudo cargar el plan.</p>
 </header>
 <main class="wrap">
   <div class="intro">
@@ -351,10 +350,10 @@
   const MAX_CENTS = 9_999_999_999_999;
   const SPLIT_SLIDER_STEPS = 1000;
   const MAX_SPLIT_LOCKS = 2;
+  const AUTOSAVE_INTERVAL_MS = 30_000;
   const storageKey = 'planificador-terreno.demo.es-AR.v1';
   const savedPlanPrefix = `${storageKey}.saved.`;
   const pinnedPlanPrefix = `${storageKey}.pinned.`;
-  const autosaveIntervalKey = `${storageKey}.autosave-seconds`;
   const colors = ['#547e60', '#bd7954', '#84846a', '#58768e', '#936d90', '#b39046', '#648d88', '#aa686a'];
   const numberFormat = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const percentFormat = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
@@ -374,6 +373,10 @@
     next: '<path d="m9 6 6 6-6 6"/>',
     close: '<path d="m6 6 12 12M18 6 6 18"/>',
     auto: '<path d="M4 11a8 8 0 1 1 2.3 6.6M4 5v6h6"/>',
+    saved: '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/>',
+    pending: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    error: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/>',
+    ready: '<path d="M7 17h11a3.5 3.5 0 1 0-.7-6.93A5.2 5.2 0 0 0 7 11a3 3 0 0 0 0 6Z"/>',
     locked: '<rect x="6" y="10" width="12" height="10" rx="2"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>',
     folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     unlocked: '<rect x="6" y="10" width="12" height="10" rx="2"/><path d="M9 10V7a3 3 0 0 1 6 0"/>'
@@ -430,18 +433,26 @@
   function renderPlanHeader(draft = JSON.stringify(plan)) {
     const currentKey = plan.savedName ? savedPlanKey(plan.savedName) : null;
     const saved = namedPlans?.find(({ key }) => key === currentKey);
-    setText($('current-plan-name'), plan.savedName || 'Sin nombre');
-    const status = $('autosave-status');
-    status.dataset.state = draftState;
+    const currentName = $('current-plan-name');
+    setText(currentName, plan.savedName || 'Sin nombre');
+    currentName.title = currentName.textContent;
     const messages = { saved: 'Borrador guardado', error: 'No se pudo guardar el borrador', initial: 'Guardado automático activado' };
-    setText(status, messages[draftState]);
+    const draftMessage = messages[draftState];
+    setText($('autosave-status'), draftMessage);
     const namedStatus = $('named-save-status');
     const dirty = Boolean(saved && saved.snapshot !== draft);
-    const alert = dirty || Boolean(namedSaveProblem);
     namedStatus.hidden = !saved && !namedSaveProblem;
-    namedStatus.dataset.alert = String(alert);
     const savedTime = saved?.savedAt ? `Plan guardado a las ${timeFormat.format(saved.savedAt)}` : 'Plan guardado';
-    setText(namedStatus, namedSaveProblem || (dirty ? 'Cambios pendientes en el plan' : savedTime));
+    const namedMessage = namedSaveProblem || (dirty ? 'Cambios pendientes en el plan' : savedTime);
+    setText(namedStatus, namedMessage);
+    const state = draftState === 'error' || namedSaveProblem ? 'error' : dirty ? 'pending' : draftState === 'saved' || saved ? 'saved' : 'ready';
+    const indicator = $('save-state-icon');
+    if (indicator.dataset.state !== state) {
+      indicator.dataset.state = state;
+      indicator.innerHTML = icon(state);
+    }
+    setText($('save-announcement'), namedStatus.hidden ? draftMessage : `${draftMessage}. ${namedMessage}`);
+    if (!$('save-tooltip').hidden) positionSaveTooltip();
     for (const button of $('pinned-list').children) {
       if (button.dataset.planKey === currentKey) button.setAttribute('aria-current', 'true');
       else button.removeAttribute('aria-current');
@@ -582,20 +593,25 @@
     return true;
   }
 
-  function readAutosaveInterval() {
-    try {
-      const saved = localStorage.getItem(autosaveIntervalKey);
-      if (Array.from($('autosave-interval').options).some(({ value }) => value === saved)) return saved;
-    } catch { /* Use the default when browser storage is unavailable. */ }
-    return '30';
+  function positionSaveTooltip() {
+    const tooltip = $('save-tooltip');
+    const anchor = $('save-state').getBoundingClientRect();
+    const width = tooltip.offsetWidth;
+    const centered = anchor.left + (anchor.width - width) / 2;
+    const left = Math.min(Math.max(10, centered), document.documentElement.clientWidth - width - 10);
+    tooltip.style.left = `${left - anchor.left}px`;
   }
 
-  function startAutosave(interval) {
-    window.clearInterval(autosaveTimer);
-    if (!Number(interval)) return;
-    autosaveTimer = window.setInterval(() => {
-      if (plan.savedName && !document.querySelector('dialog[open]')) writeNamedPlan(plan.savedName, true);
-    }, Number(interval) * 1000);
+  function showSaveTooltip() {
+    $('save-tooltip').hidden = false;
+    $('save-state-icon').setAttribute('aria-expanded', 'true');
+    positionSaveTooltip();
+  }
+
+  function hideSaveTooltip() {
+    $('save-tooltip').hidden = true;
+    $('save-state-icon').setAttribute('aria-expanded', 'false');
+    saveTooltipPinned = false;
   }
 
   function parseAmount(text, maximum = MAX_CENTS) {
@@ -955,7 +971,7 @@
   let plan = loadPlan();
   let namedPlans = null;
   let namedSaveProblem = '';
-  let autosaveTimer;
+  let saveTooltipPinned = false;
   let result;
   let editing = null;
   let splitShares = [];
@@ -980,12 +996,29 @@
     if (plan.savedName) writeNamedPlan(plan.savedName);
     else openPlans();
   });
-  $('autosave-interval').addEventListener('change', (event) => {
-    const interval = event.target.value;
-    try {
-      localStorage.setItem(autosaveIntervalKey, interval);
-    } catch { /* The interval still applies to this tab. */ }
-    startAutosave(interval);
+  $('save-state').addEventListener('pointerenter', (event) => {
+    if (event.pointerType !== 'touch') showSaveTooltip();
+  });
+  $('save-state').addEventListener('pointerleave', () => {
+    if (!saveTooltipPinned && document.activeElement !== $('save-state-icon')) hideSaveTooltip();
+  });
+  $('save-state-icon').addEventListener('focus', showSaveTooltip);
+  $('save-state-icon').addEventListener('blur', hideSaveTooltip);
+  $('save-state-icon').addEventListener('click', () => {
+    if (saveTooltipPinned) hideSaveTooltip();
+    else {
+      saveTooltipPinned = true;
+      showSaveTooltip();
+    }
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (!$('save-tooltip').hidden && !$('save-state').contains(event.target)) hideSaveTooltip();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !$('save-tooltip').hidden) hideSaveTooltip();
+  });
+  window.addEventListener('resize', () => {
+    if (!$('save-tooltip').hidden) positionSaveTooltip();
   });
   $('close-plans').addEventListener('click', () => $('plans-dialog').close());
   $('plan-name').addEventListener('input', () => {
@@ -1036,10 +1069,6 @@
   });
   window.addEventListener('storage', (event) => {
     if (event.key === null || event.key.startsWith(savedPlanPrefix) || event.key.startsWith(pinnedPlanPrefix)) refreshNamedPlans();
-    if (event.key === null || event.key === autosaveIntervalKey) {
-      $('autosave-interval').value = readAutosaveInterval();
-      startAutosave($('autosave-interval').value);
-    }
   });
   $('count').addEventListener('input', (event) => {
     const input = event.target;
@@ -1202,8 +1231,9 @@
 
   render();
   refreshNamedPlans();
-  $('autosave-interval').value = readAutosaveInterval();
-  startAutosave($('autosave-interval').value);
+  window.setInterval(() => {
+    if (plan.savedName && !document.querySelector('dialog[open]')) writeNamedPlan(plan.savedName, true);
+  }, AUTOSAVE_INTERVAL_MS);
 })();
 </script>
 </body>

@@ -2,7 +2,7 @@
 
 Abrí [Travesía al Terreno](https://itsjasperr.github.io/travesia-al-terreno/) y elegí la tarjeta **Mis planes personales** en **Tus grupos**. Sin iniciar sesión podés crear y abrir planes de este navegador. Si ingresás con Google desde **Cuenta**, esa tarjeta muestra los planes de tu cuenta y aparecen también tus grupos compartidos. El borrador inicial del planificador usa datos ficticios.
 
-Elegí el nombre de un plan para abrir el planificador. La flecha del encabezado vuelve a la lista de planes de su grupo, y el menú de la derecha reúne las acciones del plan.
+Elegí un plan de la lista para abrir el planificador. La flecha del encabezado vuelve a la lista de planes de su grupo, y el menú de la derecha reúne las acciones del plan.
 
 En **Acciones del plan**, elegí **Guardar plan** o **Guardar una copia**. Si el borrador todavía no tiene nombre, se abre un cuadro para nombrarlo. El borrador se guarda a medida que editás y el autoguardado del plan con nombre se ejecuta cada 30 segundos.
 

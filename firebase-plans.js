@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
-import { arrayRemove, arrayUnion, collection, doc, getFirestore, onSnapshot, query, runTransaction, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import { arrayRemove, arrayUnion, collection, doc, getDocFromServer, getFirestore, onSnapshot, query, runTransaction, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 
 export function connectFirebase(config) {
   const app = initializeApp(config);
@@ -10,6 +10,8 @@ export function connectFirebase(config) {
   const groups = collection(database, 'groups');
   const invitations = collection(database, 'groupInvitations');
   const invitationRef = ({ groupId, email }) => doc(invitations, `${groupId}:${email}`);
+  const pendingInvitation = (group, email) => ({ groupId: group.id, groupName: group.name, ownerUid: group.ownerUid, email,
+    attempt: crypto.randomUUID(), status: 'pending', createdAt: serverTimestamp() });
   const openSharingRef = (groupId) => doc(database, 'groupOpenSharing', groupId);
   const openInvitationRef = (token) => doc(database, 'groupOpenInvitations', token);
   const collectionFor = (uid, groupId) => groupId
@@ -55,10 +57,25 @@ export function connectFirebase(config) {
       }, onError);
     },
     async createInvitation(group, email) {
-      const invite = { groupId: group.id, groupName: group.name, ownerUid: group.ownerUid, email, attempt: crypto.randomUUID(),
-        status: 'pending', createdAt: serverTimestamp() };
+      const invite = pendingInvitation(group, email);
       await setDoc(invitationRef(invite), invite);
       return invite;
+    },
+    async reactivateInvitation(group, previous) {
+      const ref = invitationRef(previous);
+      const isSameRevoked = (current) => current?.status === 'revoked' && current.attempt === previous.attempt;
+      try {
+        return await runTransaction(database, async (transaction) => {
+          const current = (await transaction.get(ref)).data();
+          if (!isSameRevoked(current)) return null;
+          const invite = pendingInvitation(group, current.email);
+          transaction.set(ref, invite);
+          return invite;
+        });
+      } catch (error) {
+        if (error.code === 'permission-denied' && !isSameRevoked((await getDocFromServer(ref)).data())) return null;
+        throw error;
+      }
     },
     revokeInvitation(invite) {
       return updateDoc(invitationRef(invite), { attempt: invite.attempt, status: 'revoked' });

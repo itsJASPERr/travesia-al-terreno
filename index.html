@@ -2013,6 +2013,8 @@
       if (status === 'pending') {
         actions = `<button class="button" type="button" data-copy-invitation="${safe(attempt)}" aria-label="Copiar enlace para ${safe(email)}">Copiar enlace</button>
           <button class="button delete-plan-button" type="button" data-revoke-invitation="${safe(attempt)}" aria-label="Revocar invitación a ${safe(email)}">Revocar</button>`;
+      } else if (status === 'revoked') {
+        actions = `<button class="button" type="button" data-reactivate-invitation="${safe(attempt)}" aria-label="Reactivar invitación a ${safe(email)}">Reactivar</button>`;
       } else if (owner && active && status !== 'owner') {
         actions = `<button class="icon-button" type="button" data-remove-group-member="${safe(email)}"
           aria-label="Quitar acceso a ${safe(email)}" title="Quitar acceso">${icon('trash')}</button>`;
@@ -3396,6 +3398,7 @@
   let selectedGroupId = null;
   let invitedGroupId = null;
   let sharedInvitation = null;
+  let invitationToReactivate = null;
   let watchedOpenSharing = null;
   let openSharingBusy = false;
   let linkedOpenInvitation = null;
@@ -3630,20 +3633,25 @@
     notice.hidden = !message;
   }
 
-  function openGroupInvite(id) {
+  function openGroupInvite(id, reactivation = null) {
     const group = groups.find((entry) => entry.id === id && entry.ownerUid === cloudUid);
     const dialog = $('group-invite-dialog');
     if (!showingGroups || !group || dialog.open || $('group-invite-submit').disabled) return;
     invitedGroupId = id;
     sharedInvitation = null;
+    invitationToReactivate = reactivation;
     $('group-invite-form').hidden = false;
     $('group-invite-share').hidden = true;
-    $('group-open-sharing').hidden = false;
-    $('group-email').value = '';
+    $('group-open-sharing').hidden = Boolean(reactivation);
+    $('group-email').value = reactivation?.email ?? '';
+    $('group-email').readOnly = Boolean(reactivation);
+    setText($('group-invite-title'), reactivation ? 'Reactivar invitación' : 'Invitar miembro');
+    setText($('group-invite-submit'), reactivation ? 'Reactivar invitación' : 'Crear invitación');
     setText($('group-invite-target'), group.name);
     showGroupInviteError('');
     showGroupStatus('');
     dialog.showModal();
+    if (reactivation) return;
     const sharing = { group, token: undefined, problem: '' };
     watchedOpenSharing = sharing;
     showOpenSharingFeedback('');
@@ -3666,6 +3674,7 @@
     const id = invitedGroupId;
     invitedGroupId = null;
     sharedInvitation = null;
+    invitationToReactivate = null;
     watchedOpenSharing?.stop?.();
     watchedOpenSharing = null;
     $('group-invite-link').value = '';
@@ -3698,15 +3707,14 @@
     setText(feedback, message);
   }
 
-  function showInviteLink(invite, created = false) {
+  function showInviteLink(invite, confirmation = '') {
     if (!$('group-invite-dialog').open || invitedGroupId !== invite.groupId) return;
     sharedInvitation = invite;
     $('group-invite-form').hidden = true;
     $('group-invite-share').hidden = false;
     $('group-open-sharing').hidden = true;
     $('group-invite-link').value = invitationLink(invite.attempt);
-    showInviteCopyStatus(created ? 'Invitación creada. Compartí el enlace con el correo invitado.'
-      : 'Invitación pendiente. Compartí el enlace con el correo invitado.', created);
+    showInviteCopyStatus(`${confirmation || 'Invitación pendiente.'} Compartí el enlace con el correo invitado.`, Boolean(confirmation));
     $('group-invite-copy').focus();
   }
 
@@ -3783,6 +3791,7 @@
     const id = invitedGroupId;
     const group = groups.find((entry) => entry.id === id && entry.ownerUid === uid);
     const email = $('group-email').value.trim().toLowerCase();
+    const reactivation = invitationToReactivate;
     const button = $('group-invite-submit');
     if (!email || !group || button.disabled) return;
     if (email === cloudEmail || group.memberEmails.includes(email)) {
@@ -3804,13 +3813,20 @@
     $('group-invite-cancel').disabled = true;
     showGroupInviteError('');
     try {
-      const invite = await cloud.createInvitation(group, email);
-      if (uid === cloudUid) showInviteLink(invite, true);
+      const invite = reactivation ? await cloud.reactivateInvitation(group, reactivation) : await cloud.createInvitation(group, email);
+      if (uid !== cloudUid || id !== invitedGroupId) return;
+      if (invite) showInviteLink(invite, reactivation ? 'Invitación reactivada.' : 'Invitación creada.');
+      else {
+        const duplicate = pending();
+        if (duplicate) showInviteLink(duplicate);
+        else showGroupInviteError('La invitación cambió. Cerrá el cuadro y volvé a intentar.');
+      }
     } catch {
       if (uid === cloudUid && id === invitedGroupId) {
         const duplicate = pending();
         if (duplicate) showInviteLink(duplicate);
-        else showGroupInviteError('No se pudo crear la invitación. Volvé a intentar.');
+        else showGroupInviteError(reactivation ? 'No se pudo reactivar la invitación. Volvé a intentar.'
+          : 'No se pudo crear la invitación. Volvé a intentar.');
       }
     } finally {
       button.disabled = false;
@@ -3845,12 +3861,21 @@
   $('group-member-list').addEventListener('click', async (event) => {
     const button = event.target.closest('button');
     if (!button) return;
-    const { removeGroupMember, revokeInvitation, copyInvitation: copyAttempt } = button.dataset;
+    const { removeGroupMember, revokeInvitation, copyInvitation: copyAttempt, reactivateInvitation } = button.dataset;
     if (removeGroupMember) {
       memberToRemove = removeGroupMember;
       setText($('group-remove-description'), `¿Quitar el acceso de ${memberToRemove} a este grupo?`);
       $('group-remove-confirm').hidden = false;
       $('group-remove-cancel').focus();
+      return;
+    }
+    if (reactivateInvitation) {
+      const invite = ownedInvitations?.find(({ attempt, groupId, status }) =>
+        attempt === reactivateInvitation && groupId === selectedGroupId && status === 'revoked');
+      if (invite) {
+        openGroupInvite(invite.groupId, invite);
+        if (invitationToReactivate === invite) $('group-invite-form').requestSubmit();
+      }
       return;
     }
     const uid = cloudUid;

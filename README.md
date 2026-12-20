@@ -26,7 +26,7 @@ Si administrás un grupo, elegí **Invitar** en su tarjeta o en el detalle. Ingr
 
 Desde **Invitar → Enlace abierto** también podés crear y copiar un enlace reutilizable. Cualquier persona con el enlace puede ingresar con Google y aceptar para sumarse al grupo. Usá **Revocar enlace** para impedir nuevas incorporaciones. Quienes ya aceptaron conservan el acceso y pueden gestionarse desde **Miembros**.
 
-En **Miembros**, cada persona aparece una vez junto con su estado. Desde una fila **Pendiente** podés copiar o revocar el enlace. Al revocarlo, el enlace deja de dar acceso. Si la persona ya tiene acceso, usá **Quitar acceso** en su fila.
+En **Miembros**, cada persona aparece una vez junto con su estado. Desde una fila **Pendiente** podés copiar o revocar el enlace. Usá **Reactivar** en una fila **Revocada** para volver a **Pendiente** con un enlace nuevo. Si la persona ya tiene acceso, usá **Quitar acceso** en su fila.
 
 En **Planes**, podés abrir, crear o fijar un plan compartido, o elegir **Copiar plan personal**. La copia conserva el plan personal y se omite si el grupo ya tiene un plan con ese nombre. **Planificador**, en el menú, vuelve al plan que estabas editando. Desde **Espacio de trabajo**, podés cambiar a **Mis planes personales**.
 

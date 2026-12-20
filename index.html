@@ -545,8 +545,8 @@
       text-align: center; font: inherit; font-weight: 700; letter-spacing: normal;
     }
     #header-group-name:focus { outline: none; }
-    /* Keep the cover height when the name and back link move to the top bar. */
-    .group-hero :is(#group-back, #group-title) { visibility: hidden; }
+    /* Keep the cover height when the back link moves to the top bar. */
+    .group-hero #group-back { visibility: hidden; }
     .dashboard { display: flex; flex-direction: column; gap: 14px; }
     .column { display: contents; }
     .dashboard > .column > * { width: 100%; }
@@ -627,7 +627,7 @@
   <div class="wrap topbar" id="topbar">
     <a class="brand" href="#grupos" aria-label="Travesía al Terreno, inicio"><span class="brand-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5-9-5Z M3 13l9 5 9-5 M3 17l9 5 9-5"/></svg></span><span class="brand-name">Travesía al Terreno</span></a>
     <a class="icon-button" id="group-header-back" href="#grupos" aria-label="Volver a tus grupos"></a>
-    <h1 id="header-group-name" tabindex="-1"></h1>
+    <p id="header-group-name" tabindex="-1"></p>
     <a class="icon-button" id="planner-back" href="#grupos?personal=1" aria-label="Volver a Mis planes personales"></a>
     <div class="header-plan" id="header-plan">
       <button id="current-plan-name" type="button" aria-live="polite" aria-haspopup="dialog" disabled></button>

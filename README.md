@@ -28,7 +28,7 @@ Desde **Invitar → Enlace abierto** también podés crear y copiar un enlace re
 
 En **Miembros**, cada persona aparece una vez junto con su estado. Desde una fila **Pendiente** podés copiar o revocar el enlace. Usá **Reactivar** en una fila **Revocada** para volver a **Pendiente** con un enlace nuevo. Si la persona ya tiene acceso, usá **Quitar acceso** en su fila.
 
-En **Planes**, podés abrir, crear o fijar un plan compartido, o elegir **Copiar plan personal**. La copia conserva el plan personal y se omite si el grupo ya tiene un plan con ese nombre. **Planificador**, en el menú, vuelve al plan que estabas editando.
+En **Planes**, podés abrir o fijar un plan compartido. Usá **Nuevo plan** o **Copiar plan** en el encabezado del grupo. La copia conserva el plan personal y se omite si el grupo ya tiene un plan con ese nombre. **Planificador**, en el menú, vuelve al plan que estabas editando.
 
 La dirección del navegador identifica el grupo y el plan abiertos. Al recargar se reabre el mismo plan y se retoma el borrador de ese navegador si lo hay. Podés compartir la dirección de un plan de grupo con quienes ya tengan acceso. Los enlaces de planes locales se abren en el navegador donde los guardaste.
 

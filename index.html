@@ -373,6 +373,10 @@
   .group-cover .button { background: #faf8ec; color: var(--group-color); border-color: #faf8ec; }
   .group-cover .button:hover { background: #fff; }
   .group-cover .button:focus-visible { outline-color: #e1ebdc; }
+  .group-hero-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 100%; margin-inline-start: auto; }
+  .group-hero-actions .button { gap: 5px; padding: 4px 8px; }
+  .group-hero-actions .button:not(.primary) { background: #fcf9eb14; color: inherit; border-color: #fcf9eb55; }
+  .group-hero-actions .button:not(.primary):hover:not(:disabled) { background: #fcf9eb2e; border-color: #fcf9eb88; }
   .group-avatars { display: flex; align-items: center; padding-left: 3px; }
   .group-avatar, .group-item-icon {
     width: 33px; height: 33px; display: grid; place-items: center; flex: none; border-radius: 50%;
@@ -389,7 +393,6 @@
   }
   .group-section-nav button[aria-pressed="true"] { color: var(--pine); border-color: var(--green); }
   .group-detail-page .group-section-nav button[aria-pressed="true"] { color: var(--group-color); border-color: var(--group-color); }
-  .group-detail-page .group-plan-tools .primary { background: var(--group-color); border-color: var(--group-color); }
   @media (prefers-reduced-motion: no-preference) {
     .group-hero { view-transition-name: group-cover; }
     ::view-transition-old(root) { animation: none; opacity: 0; }
@@ -772,7 +775,11 @@
               <span id="group-meta"></span>
             </div>
           </div>
-          <button class="button" type="button" id="group-invite-toggle" aria-haspopup="dialog" aria-controls="group-invite-dialog" hidden>Invitar</button>
+          <div class="group-hero-actions" role="group" aria-label="Acciones del grupo">
+            <button class="button primary" type="button" id="group-new-plan">Nuevo plan</button>
+            <button class="button" type="button" id="group-invite-toggle" aria-label="Invitar miembro" aria-haspopup="dialog" aria-controls="group-invite-dialog" hidden>Invitar</button>
+            <button class="button" type="button" id="group-copy-toggle" aria-label="Copiar plan personal" title="Copiar plan personal" aria-expanded="false" aria-controls="group-copy-form" hidden>Copiar plan</button>
+          </div>
         </div>
       </div>
       <div class="wrap">
@@ -781,10 +788,6 @@
           <button type="button" id="group-members-tab" aria-pressed="false" aria-controls="group-members-panel">Miembros</button>
         </div>
         <section id="group-plans-panel" aria-label="Planes compartidos">
-          <div class="group-plan-tools">
-            <button class="button primary" type="button" id="group-new-plan">Nuevo plan</button>
-            <button class="button" type="button" id="group-copy-toggle" aria-expanded="false" aria-controls="group-copy-form">Copiar plan personal</button>
-          </div>
           <form class="group-inline-form" id="group-copy-form" hidden>
             <label class="field-label" for="group-copy-plan">Plan personal</label>
             <div class="group-inline-actions">
@@ -3606,6 +3609,7 @@
   $('group-new-plan').addEventListener('click', () => createNewPlan(selectedGroupId, true));
   $('group-copy-toggle').addEventListener('click', () => {
     const open = $('group-copy-form').hidden;
+    if (open) setGroupTab('plans');
     setGroupCopyForm(open);
     showGroupStatus('');
     if (open) $('group-copy-plan').focus();

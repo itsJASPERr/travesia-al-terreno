@@ -147,6 +147,8 @@
   .chart-detail { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 9px 12px; margin-top: 8px; background: #f5f7ef; border-radius: 9px; font-size: .78rem; }
   .chart-detail strong { font-variant-numeric: tabular-nums; }
   .chart-breakdown > .chart-selected-share { padding: 2px 5px; border-radius: 5px; background: var(--pale); font-weight: 650; }
+  .chart-touch-tooltip { position: fixed; z-index: 4; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; max-width: min(240px, calc(100vw - 20px)); padding: 6px 9px; border-radius: 7px; background: var(--pine); color: #fffef8; box-shadow: 0 2px 9px #20372b2b; font-size: .75rem; overflow-wrap: anywhere; pointer-events: none; }
+  .chart-touch-tooltip strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
   .chart-touch-help { display: none; }
   .chart-party-totals { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: baseline; gap: 3px 10px; padding-top: 5px; border-top: 1px solid var(--line); }
   .schedule .card-head { padding: 22px 24px 17px; }
@@ -386,6 +388,7 @@
         <div class="chart-detail" id="chart-detail"></div>
         <p class="help chart-touch-help">Tocá un aporte para seleccionarlo. Mantené presionado para editar el reparto.</p>
         <span class="sr-only" id="chart-touch-status" role="status"></span>
+        <div class="chart-touch-tooltip" id="chart-touch-tooltip" aria-hidden="true" hidden><span id="chart-tooltip-party"></span><strong id="chart-tooltip-amount"></strong></div>
       </section>
       <section class="card schedule" aria-labelledby="schedule-title">
         <div class="card-head">
@@ -451,6 +454,7 @@
   const MAX_PARTIES = 50;
   const CHART_HOLD_MS = 500;
   const CHART_TOUCH_SLOP = 10;
+  const chartTouchPrimary = window.matchMedia('(hover: none) and (pointer: coarse)');
   const MAX_CENTS = 9_999_999_999_999;
   const SPLIT_SLIDER_STEPS = 1000;
   const MAX_SPLIT_LOCKS = 2;
@@ -1049,6 +1053,7 @@
   }
 
   function renderPaymentChart() {
+    hideChartTouchTooltip();
     let running = 0;
     const runningShares = plan.parties.map(() => 0);
     chartRows = result.rows.map((row) => ({
@@ -1114,8 +1119,11 @@
     if (!button) return;
     const index = Number(button.dataset.chartPeriod);
     if (event.type === 'click') {
-      const synthesized = event.sourceCapabilities?.firesTouchEvents || (!event.pointerType && event.detail && performance.now() - lastChartTouch < 800);
-      if (chartTouch(event) || synthesized) return;
+      // Mobile browsers may dispatch a mouse-style click after the touch pointer has been released.
+      if (chartTouchSequence || chartTouchPrimary.matches || chartTouch(event) || event.sourceCapabilities?.firesTouchEvents) {
+        event.preventDefault();
+        return;
+      }
       setChartSelection(index);
       openSplit(index);
     } else if (!chartTouch(event) && index !== chartSelection) {
@@ -1125,13 +1133,37 @@
 
   function selectChartTouch(press) {
     setChartSelection(press.index, press.party);
-    const contribution = $('chart-detail').querySelector('.chart-selected-share')?.textContent;
+    const row = chartRows[press.index];
+    const partyIndex = plan.parties.findIndex(({ id }) => id === press.party);
+    const name = press.party === 0 ? 'Sin asignar' : partyIndex >= 0 ? partyName(plan.parties[partyIndex], partyIndex) : '';
+    const amount = press.party === 0 ? row.difference : row.shares[partyIndex];
+    const contribution = name ? `${name} ${money(amount)}` : '';
     setText($('chart-touch-status'), contribution ? `${title(press.index)}. ${contribution}` : title(press.index));
+    if (name && !press.opened) showChartTouchTooltip(press, name, amount);
+  }
+
+  function showChartTouchTooltip(press, name, amount) {
+    const tooltip = $('chart-touch-tooltip');
+    setText($('chart-tooltip-party'), name);
+    setText($('chart-tooltip-amount'), money(amount));
+    tooltip.hidden = false;
+    const { offsetWidth: width, offsetHeight: height } = tooltip;
+    const screen = document.documentElement;
+    const left = Math.min(Math.max(10, press.x - width / 2), screen.clientWidth - width - 10);
+    const header = document.querySelector('.site-header').getBoundingClientRect().bottom;
+    const top = press.y - height - 10 >= header ? press.y - height - 10 : Math.min(press.y + 12, screen.clientHeight - height - 10);
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${top}px`;
+  }
+
+  function hideChartTouchTooltip() {
+    $('chart-touch-tooltip').hidden = true;
   }
 
   function startChartPress(event) {
-    if (!chartTouch(event)) return;
-    lastChartTouch = performance.now();
+    chartTouchSequence = chartTouch(event) || chartTouchPrimary.matches;
+    if (!chartTouchSequence) return;
+    hideChartTouchTooltip();
     cancelChartPress();
     const button = event.target.closest('[data-chart-period]');
     if (!button || !event.isPrimary) return;
@@ -1167,7 +1199,6 @@
   function endChartPress(event) {
     if (chartPress?.pointerId !== event.pointerId) return;
     const press = chartPress;
-    lastChartTouch = performance.now();
     cancelChartPress();
     if (event.type === 'pointerup' && !press.opened && !chartTouchMoved(event, press) && chartRows[press.index]) selectChartTouch(press);
   }
@@ -1377,6 +1408,7 @@
   }
 
   function openSplit(index) {
+    hideChartTouchTooltip();
     editing = index;
     splitGesture = null;
     splitLocks = new Set(plan.parties.map(({ id }) => id).filter((id) => plan.splitLocks?.[index]?.includes(id)));
@@ -1409,7 +1441,7 @@
   let chartSelectedParty = null;
   let chartBarAreas = [];
   let chartPress = null;
-  let lastChartTouch = -Infinity;
+  let chartTouchSequence = false;
   let chartByParty = false;
   let chartPartyId = 0;
   let scheduleCumulative = false;
@@ -1683,9 +1715,24 @@
   $('chart-party').addEventListener('change', (event) => { chartPartyId = Number(event.target.value); renderPaymentChart(); });
   for (const event of ['click', 'focusin', 'pointerover']) $('chart-periods').addEventListener(event, selectChartPeriod);
   $('chart-periods').addEventListener('pointerdown', startChartPress);
-  $('chart-periods').addEventListener('contextmenu', (event) => {
-    if (chartTouch(event) || chartPress || (!event.pointerType && performance.now() - lastChartTouch < 800)) event.preventDefault();
+  $('chart-periods').addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const button = event.target.closest('[data-chart-period]');
+    if (!button) return;
+    event.preventDefault();
+    if (event.repeat) return;
+    const index = Number(button.dataset.chartPeriod);
+    setChartSelection(index);
+    openSplit(index);
   });
+  $('chart-periods').addEventListener('contextmenu', (event) => {
+    if (chartTouch(event) || chartTouchSequence || chartTouchPrimary.matches) event.preventDefault();
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (!event.target.closest('[data-chart-period]')) hideChartTouchTooltip();
+  }, { passive: true });
+  window.addEventListener('scroll', hideChartTouchTooltip, { capture: true, passive: true });
+  window.addEventListener('resize', hideChartTouchTooltip);
   document.addEventListener('pointermove', (event) => {
     if (chartPress?.pointerId === event.pointerId && chartTouchMoved(event, chartPress)) cancelChartPress();
   }, { passive: true });

@@ -36,13 +36,15 @@
   h2 { font-size: 1.65rem; letter-spacing: -.045em; line-height: 1.15; }
   .wrap { width: min(1240px, calc(100% - 88px)); margin-inline: auto; }
   .site-header { position: sticky; top: 0; z-index: 3; background: var(--paper); border-bottom: 1px solid #e3e4da; }
-  .topbar { min-height: 53px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px 14px; padding-block: 5px; }
+  .topbar { min-height: 53px; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 7px 14px; padding-block: 5px; }
+  .topbar[data-section="groups"] { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
   .brand { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: .87rem; }
   .brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--pine); color: #e9efce; }
   .header-plan { display: flex; align-items: center; gap: 6px; min-width: 0; padding-left: 13px; border-left: 1px solid #dbded2; }
   .header-label { color: var(--muted); font-size: .73rem; white-space: nowrap; }
   .header-plan-context { min-width: 0; }
-  #current-plan-group { display: block; color: var(--muted); font-size: .71rem; }
+  #current-plan-group { display: block; max-width: 100%; padding: 0; border: 0; background: none; color: var(--muted); font-size: .71rem; text-align: left; }
+  #current-plan-group:hover { text-decoration: underline; }
   #current-plan-name, #current-plan-group { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #current-plan-name { display: block; max-width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: .9rem; font-weight: 700; text-align: left; }
   #current-plan-name:not(:disabled) { cursor: pointer; }
@@ -53,6 +55,16 @@
   .rename-plan-form .icon-button { flex-shrink: 0; width: 27px; height: 32px; }
   .header-plan-notice { margin-bottom: 4px; overflow-wrap: anywhere; }
   .header-actions { display: flex; align-items: center; gap: 6px; }
+  .main-navigation { display: flex; align-items: center; gap: 4px; }
+  .main-navigation a {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 35px; padding: 5px 9px; border-radius: 8px;
+    color: var(--muted); text-decoration: none; font-size: .82rem; font-weight: 650; white-space: nowrap;
+  }
+  .main-navigation a:hover, .main-navigation a[aria-current="page"] { background: var(--pale); color: var(--pine); }
+  .main-navigation .icon { width: 16px; height: 16px; }
+  #groups-header-account { justify-self: end; }
+  #site-header[data-section="groups"] .pinned-plans, #site-header[data-section="groups"] #pin-load-error,
+  #site-header[data-section="groups"] #header-plan-notice, #site-header[data-section="groups"] #group-access-error { display: none; }
   #save-current-plan > .icon { display: none; }
   .save-state { flex: 0 0 auto; position: relative; }
   .save-state .icon-button { width: 32px; height: 32px; }
@@ -245,13 +257,82 @@
   .plan-import-list label { display: flex; align-items: start; gap: 5px; overflow-wrap: anywhere; }
   .plan-save-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; align-items: end; }
   .plan-save-row .button { min-height: 42px; }
-  .group-panel { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 11px; }
-  .group-panel details { margin-top: 9px; }
-  .group-panel summary { cursor: pointer; font-size: .83rem; font-weight: 650; }
-  .group-panel details > form { margin-top: 8px; }
-  .group-panel select { width: 100%; }
-  .group-panel .help { margin-top: 5px; overflow-wrap: anywhere; }
-  .group-panel .saved-plans { max-height: 145px; font-size: .83rem; }
+  .groups-view { padding-block: 24px; }
+  .group-workspace { display: grid; grid-template-columns: minmax(210px, 23%) minmax(0, 1fr); min-height: 490px; }
+  .group-directory {
+    min-width: 0; align-self: stretch; padding: 19px 14px; border: 1px solid var(--line); border-right: 0;
+    border-radius: var(--radius) 0 0 var(--radius); background: #eff1e8;
+  }
+  .group-directory-top { display: grid; justify-items: start; gap: 10px; margin: 0 4px 12px; }
+  .group-directory h2 { font: 700 1rem/1.3 "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
+  .group-directory-list, .group-plan-list, .group-member-list { display: grid; gap: 7px; list-style: none; padding: 0; margin: 0; }
+  .group-directory-list button {
+    width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 9px;
+    min-height: 60px; padding: 8px; border: 1px solid transparent; border-radius: 11px; background: transparent; text-align: left;
+  }
+  .group-directory-list button:hover, .group-directory-list [aria-pressed="true"] { background: var(--card); border-color: var(--line); }
+  .group-directory-list .help { margin: 2px 0 0; }
+  .group-directory-list button > .icon { width: 15px; height: 15px; color: var(--muted); }
+  .group-directory strong, .group-plan-detail strong, .group-member-detail strong { display: block; overflow-wrap: anywhere; }
+  .group-switch-mobile { display: none; }
+  .group-personal-link { margin: 13px 4px 0; }
+  .group-content { min-width: 0; padding: 24px; border: 1px solid var(--line); border-radius: 0 var(--radius) var(--radius) 0; }
+  .group-hero {
+    display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    position: relative; isolation: isolate; overflow: hidden; padding: 23px;
+    border-radius: 16px; background: var(--pine); color: #fcf9eb;
+  }
+  .group-hero::after {
+    content: ""; position: absolute; z-index: -1; width: 310px; height: 250px; right: -65px; top: -145px;
+    border: 1px solid #fcf9eb30; border-radius: 32%; transform: rotate(-27deg);
+    box-shadow: 0 0 0 20px #fcf9eb14, 0 0 0 42px #fcf9eb09; pointer-events: none;
+  }
+  .group-hero h1, .group-empty h1, .group-gate h1 { font-size: clamp(2.1rem, 4.4vw, 2.85rem); overflow-wrap: anywhere; }
+  .group-hero-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 9px; font-size: .83rem; }
+  .group-hero .button { background: #faf8ec; color: var(--pine); }
+  .group-avatars { display: flex; align-items: center; padding-left: 3px; }
+  .group-avatar, .group-item-icon {
+    width: 33px; height: 33px; display: grid; place-items: center; flex: none; border-radius: 50%;
+    background: var(--pale); color: var(--pine); font-size: .73rem; font-weight: 720;
+  }
+  .group-item-icon { border-radius: 9px; }
+  .group-avatars .group-avatar { width: 25px; height: 25px; margin-left: -3px; border: 1px solid var(--pine); font-size: .65rem; }
+  .group-avatars .group-avatar:nth-child(2), .group-member-list li:nth-child(2) .group-avatar { background: #f2e2cf; }
+  .group-section-nav { display: flex; gap: 7px; margin: 13px 0; border-bottom: 1px solid var(--line); }
+  .group-section-nav button {
+    display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 6px 10px;
+    border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-weight: 650;
+  }
+  .group-section-nav button[aria-pressed="true"] { color: var(--pine); border-color: var(--green); }
+  .group-plan-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+  .group-plan-list li, .group-member-list li {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0;
+    padding: 9px; border: 1px solid var(--line); border-radius: 11px; background: var(--card);
+  }
+  .group-plan-detail, .group-member-detail { display: flex; min-width: 0; align-items: center; gap: 8px; }
+  .group-plan-detail > div, .group-member-detail > div { min-width: 0; }
+  .group-plan-detail .help, .group-member-detail .help { margin: 2px 0 0; overflow-wrap: anywhere; }
+  .group-member-role { font-size: .75rem; color: var(--green); }
+  .group-row-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+  .group-row-actions .icon-button { width: 32px; }
+  .group-row-actions .icon-button[aria-pressed="true"] { color: var(--green); background: var(--pale); }
+  .group-inline-form, .group-remove-confirm {
+    margin: 10px 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card);
+  }
+  .group-inline-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .group-inline-actions .field { flex: 1 1 160px; min-width: 0; }
+  .group-inline-actions .icon-button { width: 32px; }
+  .group-inline-form .help { margin: 6px 0 0; }
+  .group-remove-confirm .group-inline-actions { margin-top: 7px; }
+  .group-members-help { margin: 0 0 9px; }
+  .group-empty { padding: 18px 0; }
+  .group-empty .help, .group-gate .help { margin: 8px 0; }
+  .group-gate {
+    max-width: 440px; margin: 30px auto; padding: 23px; background: var(--card);
+    border: 1px solid var(--line); border-radius: var(--radius);
+  }
+  #group-status { margin: 8px 0; }
+  #group-status:empty { display: none; }
   .plan-library { border-top: 1px solid var(--line); margin-top: 17px; padding-top: 13px; }
   .saved-plans { list-style: none; padding: 0; margin: 0; max-height: 240px; overflow-y: auto; }
   .saved-plans li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; }
@@ -271,6 +352,11 @@
     th:last-child, td:last-child { padding-right: 17px; }
     td, tbody th, thead th { padding-inline: 7px; }
   }
+  @media (max-width: 960px) {
+    .topbar { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .topbar .main-navigation { grid-column: 1 / -1; grid-row: 2; }
+    .topbar[data-section="groups"] { grid-template-columns: minmax(0, 1fr) auto; }
+  }
   @media (max-width: 760px) {
     .topbar { column-gap: 8px; }
     .brand-name, .header-plan .header-label { display: none; }
@@ -285,14 +371,27 @@
     .intro { padding-top: 33px; align-items: flex-start; flex-direction: column; gap: 16px; }
     .preset { flex: auto; width: min(100%, 245px); }
     .party-detail { min-height: 28px; }
+    .topbar[data-section="groups"] .brand-name { display: inline; }
+    .groups-view { padding-block: 12px; }
+    .group-workspace { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+    .group-directory { border: 1px solid var(--line); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; }
+    .group-directory-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 0 0 8px; }
+    .group-directory-list { display: none; }
+    .group-switch-mobile { display: block; }
+    #plan-space { width: 100%; }
+    .group-content { padding: 14px; border-radius: 0 0 var(--radius) var(--radius); }
+    .group-hero { padding: 16px; }
   }
   @media (max-width: 435px) {
     .wrap { width: calc(100% - 26px); }
     .header-actions .button { padding-inline: 7px; }
     #new-plan .header-action-label { display: none; }
-    .topbar.renaming-plan .header-plan { grid-column: 1 / -1; grid-row: 2; }
+    .topbar.renaming-plan .header-plan { grid-column: 1 / -1; grid-row: 3; }
     .topbar.renaming-plan .header-plan-context { flex: 1; }
     .topbar.renaming-plan .header-actions { grid-column: 3; grid-row: 1; }
+    .group-plan-list li, .group-member-list li { padding: 7px; }
+    .group-plan-list .group-item-icon { display: none; }
+    .group-row-actions .button { padding-inline: 6px; }
     .chart-frame { grid-template-columns: 39px minmax(0, 1fr) 39px; gap: 4px; }
     .purchase-value[data-long="true"] { font-size: 1.5rem; }
     .schedule .card-head { flex-wrap: wrap; }
@@ -325,6 +424,8 @@
     #my-plans .header-action-label { display: none; }
   }
   @media (pointer: coarse) {
+    .main-navigation a, .group-section-nav button, .groups-view .button, .groups-view .icon-button { min-height: 44px; }
+    .group-row-actions .icon-button, .group-inline-actions .icon-button { width: 44px; }
     .button, .split-button, .icon-button:not(.auto-button), .party-controls button { min-height: 42px; }
     .count-step { width: 32px; height: 42px; }
     .field, select, .party-name { font-size: 16px; }
@@ -334,10 +435,14 @@
 </style>
 </head>
 <body>
-<header class="site-header">
+<header class="site-header" id="site-header" data-section="planner">
   <div class="wrap topbar" id="topbar">
     <div class="brand" aria-label="Travesía al Terreno"><span class="brand-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5-9-5Z M3 13l9 5 9-5 M3 17l9 5 9-5"/></svg></span><span class="brand-name">Travesía al Terreno</span></div>
-    <div class="header-plan" role="group" aria-label="Plan actual">
+    <nav class="main-navigation" aria-label="Navegación principal">
+      <a href="#planificador" id="nav-planner" aria-current="page">Planificador</a>
+      <a href="#grupos" id="nav-groups">Grupos</a>
+    </nav>
+    <div class="header-plan" id="header-plan" role="group" aria-label="Plan actual">
       <span class="header-label" aria-hidden="true">Plan actual</span>
       <div class="header-plan-context">
         <button id="current-plan-name" type="button" aria-live="polite" disabled></button>
@@ -346,7 +451,7 @@
           <button class="icon-button" id="rename-plan-submit" type="submit" aria-label="Guardar el nombre" title="Guardar el nombre"></button>
           <button class="icon-button" id="rename-plan-cancel" type="button" aria-label="Cancelar edición del nombre" title="Cancelar edición"></button>
         </form>
-        <span id="current-plan-group" aria-live="polite" hidden></span>
+        <button id="current-plan-group" type="button" aria-live="polite" hidden></button>
       </div>
       <div class="save-state" id="save-state">
         <button class="icon-button" type="button" id="save-state-icon" aria-label="Estado de guardado" aria-describedby="save-tooltip" aria-controls="save-tooltip" aria-expanded="false"></button>
@@ -357,11 +462,12 @@
       </div>
       <span class="sr-only" id="save-announcement" role="status"></span>
     </div>
-    <div class="header-actions">
+    <div class="header-actions" id="header-actions">
       <button class="button" type="button" id="new-plan" aria-label="Nuevo plan" title="Nuevo plan"><span class="header-action-label">Nuevo plan</span></button>
       <button class="button primary" type="button" id="save-current-plan" aria-label="Guardar" title="Guardar"><span class="header-action-label">Guardar</span></button>
       <button class="button" type="button" id="my-plans" aria-label="Mis planes" title="Mis planes" aria-haspopup="dialog"><span class="header-action-label">Mis planes</span></button>
     </div>
+    <button class="button" id="groups-header-account" type="button" hidden>Cerrar sesión</button>
   </div>
   <nav class="wrap pinned-plans" id="pinned-plans" aria-label="Planes fijados" hidden>
     <span class="header-label">Fijados</span><div class="pinned-list" id="pinned-list"></div>
@@ -370,7 +476,7 @@
   <p class="wrap help error" id="group-access-error" role="status" hidden>Ya no tenés acceso a ese grupo.</p>
   <p class="wrap help header-plan-notice" id="header-plan-notice" role="status" hidden></p>
 </header>
-<main class="wrap">
+<main class="wrap" id="planner-view">
   <div class="intro">
     <div>
       <h1>Planificador de pagos</h1>
@@ -464,6 +570,97 @@
   </div>
   <footer class="footer"><span id="preset-note"></span></footer>
 </main>
+<main class="wrap groups-view" id="groups-view" hidden>
+  <section class="group-gate" id="group-gate" aria-labelledby="groups-sign-in-title">
+    <h1 id="groups-sign-in-title">Grupos</h1>
+    <p class="help">Ingresá con Google para crear un grupo o abrir los planes que compartieron con vos.</p>
+    <button class="button primary" type="button" id="group-sign-in" disabled>Ingresar con Google</button>
+    <a class="button primary" href="https://itsjasperr.github.io/travesia-al-terreno/#grupos" id="group-online" hidden>Abrir el planificador en línea</a>
+    <p class="help" id="group-sign-in-status" role="status"></p>
+  </section>
+  <div class="group-workspace" id="group-workspace" hidden>
+    <aside class="group-directory" aria-labelledby="group-directory-title">
+      <div class="group-directory-top">
+        <h2 id="group-directory-title">Tus grupos</h2>
+        <button class="button" type="button" id="group-create-toggle" aria-expanded="false" aria-controls="group-create-form">Crear grupo</button>
+      </div>
+      <form class="group-inline-form" id="group-create-form" hidden>
+        <label class="field-label" for="group-name">Nombre del grupo</label>
+        <div class="group-inline-actions">
+          <input class="field" id="group-name" maxlength="80" required>
+          <button class="button primary" id="group-create-submit" type="submit">Crear</button>
+          <button class="icon-button" type="button" id="group-create-cancel" aria-label="Cancelar creación del grupo"></button>
+        </div>
+      </form>
+      <ul class="group-directory-list" id="group-directory-list"></ul>
+      <label class="group-switch-mobile" id="group-mobile-picker" for="plan-space">
+        <span class="sr-only">Elegir grupo</span>
+        <select class="field" id="plan-space"></select>
+      </label>
+      <button class="button group-personal-link" type="button" id="group-personal-plans">Mis planes personales</button>
+    </aside>
+    <section class="group-content" aria-label="Grupo seleccionado">
+      <div class="group-empty" id="group-empty">
+        <h1>Grupos</h1>
+        <p class="help" id="group-empty-message" role="status">Cargando tus grupos…</p>
+      </div>
+      <div class="group-hero" id="group-hero" hidden>
+        <div>
+          <h1 id="group-title"></h1>
+          <div class="group-hero-meta">
+            <span class="group-avatars" id="group-avatars" aria-hidden="true"></span>
+            <span id="group-meta"></span>
+          </div>
+        </div>
+        <button class="button" type="button" id="group-invite-toggle" aria-expanded="false" aria-controls="group-invite-form" hidden>Invitar</button>
+      </div>
+      <p class="help" id="group-status" role="status"></p>
+      <div id="group-detail" hidden>
+        <div class="group-section-nav" role="group" aria-label="Contenido del grupo">
+          <button type="button" id="group-plans-tab" aria-pressed="true" aria-controls="group-plans-panel">Planes</button>
+          <button type="button" id="group-members-tab" aria-pressed="false" aria-controls="group-members-panel">Miembros</button>
+        </div>
+        <section id="group-plans-panel" aria-label="Planes compartidos">
+          <div class="group-plan-tools">
+            <button class="button primary" type="button" id="group-new-plan">Nuevo plan</button>
+            <button class="button" type="button" id="group-copy-toggle" aria-expanded="false" aria-controls="group-copy-form">Copiar plan personal</button>
+          </div>
+          <form class="group-inline-form" id="group-copy-form" hidden>
+            <label class="field-label" for="group-copy-plan">Plan personal</label>
+            <div class="group-inline-actions">
+              <select class="field" id="group-copy-plan" required></select>
+              <button class="button primary" id="group-copy-submit" type="submit" disabled>Copiar al grupo</button>
+              <button class="icon-button" type="button" id="group-copy-cancel" aria-label="Cancelar copia"></button>
+            </div>
+            <p class="help" id="group-copy-empty" hidden>Todavía no tenés planes personales para copiar.</p>
+          </form>
+          <p class="help" id="group-plans-empty" role="status"></p>
+          <ul class="group-plan-list" id="group-plan-list"></ul>
+        </section>
+        <section id="group-members-panel" aria-label="Miembros del grupo" hidden>
+          <p class="help group-members-help">Los miembros pueden editar los planes y ver los correos del grupo.</p>
+          <form class="group-inline-form" id="group-invite-form" hidden>
+            <label class="field-label" for="group-email">Correo de Google</label>
+            <div class="group-inline-actions">
+              <input class="field" id="group-email" type="email" placeholder="nombre@ejemplo.com" maxlength="254" required>
+              <button class="button primary" id="group-invite-submit" type="submit">Dar acceso</button>
+              <button class="icon-button" type="button" id="group-invite-cancel" aria-label="Cancelar invitación"></button>
+            </div>
+            <p class="help">El grupo le aparece al ingresar con ese correo.</p>
+          </form>
+          <ul class="group-member-list" id="group-member-list"></ul>
+          <div class="group-remove-confirm" id="group-remove-confirm" hidden>
+            <p class="help" id="group-remove-description"></p>
+            <div class="group-inline-actions">
+              <button class="button" type="button" id="group-remove-cancel">Cancelar</button>
+              <button class="button delete-plan-button" type="button" id="group-remove-submit">Quitar acceso</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+</main>
 <dialog id="plans-dialog" aria-labelledby="plans-title">
   <div class="pad">
     <div class="dialog-head"><div><h2 id="plans-title">Mis planes</h2><p class="help" id="plans-description">Guardá una copia del plan actual para volver a cargarla en este navegador.</p></div><button class="icon-button" type="button" id="close-plans" aria-label="Cerrar"></button></div>
@@ -472,35 +669,10 @@
       <button class="button" type="button" id="cloud-sign-in">Ingresar con Google</button>
       <button class="button" type="button" id="cloud-sign-out" hidden>Cerrar sesión</button>
     </div>
-    <section class="group-panel" id="group-panel" aria-label="Grupos" hidden>
-      <label class="field-label" for="plan-space">Planes personales y grupos</label>
-      <select class="field" id="plan-space"><option value="">Mis planes personales</option></select>
-      <details id="group-create">
-        <summary>Crear grupo</summary>
-        <form class="plan-save-row" id="group-create-form">
-          <input class="field" id="group-name" aria-label="Nombre del grupo" placeholder="Nombre del grupo" maxlength="80" required>
-          <button class="button" type="submit">Crear</button>
-        </form>
-      </details>
-      <details id="group-members" hidden>
-        <summary>Miembros del grupo</summary>
-        <p class="help">Los miembros pueden ver y editar los planes compartidos. Sus correos son visibles en el grupo.</p>
-        <ul class="saved-plans" id="group-member-list"></ul>
-        <form class="plan-save-row" id="group-invite-form" hidden>
-          <input class="field" id="group-email" type="email" aria-label="Correo de la cuenta de Google" placeholder="Correo de Google" maxlength="254" required>
-          <button class="button" type="submit">Dar acceso</button>
-        </form>
-        <p class="help" id="group-invite-help" hidden>El grupo aparece cuando esa persona ingresa con el correo agregado.</p>
-      </details>
-      <details id="group-copy" hidden>
-        <summary>Copiar un plan personal al grupo</summary>
-        <form class="plan-save-row" id="group-copy-form">
-          <select class="field" id="group-copy-plan" aria-label="Plan personal"></select>
-          <button class="button" id="group-copy-submit" type="submit" disabled>Copiar</button>
-        </form>
-      </details>
-      <p class="help" id="group-status" role="status"></p>
-    </section>
+    <div class="group-plan-tools" id="plan-scope-tools" hidden>
+      <button class="button" type="button" id="plan-open-group">Abrir grupo</button>
+      <button class="button" type="button" id="plan-open-personal">Mis planes personales</button>
+    </div>
     <details class="plan-import" id="plan-import" hidden>
       <summary>Importar planes de este navegador</summary>
       <p class="help">Elegí qué planes querés copiar a tu cuenta. Las copias locales se conservan.</p>
@@ -587,6 +759,13 @@
 
   const paths = {
     plus: '<path d="M12 5v14M5 12h14"/>',
+    people: '<circle cx="9" cy="7" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-16a3 3 0 0 1 0 6m2 4a4 4 0 0 1 3 4v2"/>',
+    planner: '<path d="M4 19h16M7 15v-3m5 3V8m5 7v-5"/>',
+    share: '<circle cx="8" cy="7" r="3"/><path d="M2 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m5-13v6m-3-3h6"/>',
+    file: '<path d="M6 3h8l4 4v14H6zm8 0v5h4m-9 4h6m-6 4h6"/>',
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/>',
+    pin: '<path d="m16 3 5 5-3 2-2 5-2 2-7-7 2-2 5-2zm-5 11-7 7"/>',
+    trash: '<path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>',
     next: '<path d="m9 6 6 6-6 6"/>',
     close: '<path d="m6 6 12 12M18 6 6 18"/>',
     auto: '<path d="M4 11a8 8 0 1 1 2.3 6.6M4 5v6h6"/>',
@@ -674,7 +853,8 @@
     const group = groups.find((entry) => entry.id === groupId);
     currentGroup.hidden = !group;
     setText(currentGroup, group?.name ?? '');
-    currentGroup.title = currentGroup.textContent;
+    currentGroup.title = group ? 'Abrir grupo ' + group.name : '';
+    currentGroup.setAttribute('aria-label', currentGroup.title);
     const messages = { saved: 'Borrador guardado', error: 'No se pudo guardar el borrador', initial: 'Guardado automático activado' };
     const draftMessage = messages[draftState];
     setText($('autosave-status'), draftMessage);
@@ -722,6 +902,7 @@
     const alreadySaved = plansWithName(name).length > 0;
     setText(button, alreadySaved ? 'Actualizar plan' : 'Guardar plan');
     $('new-plan').disabled = !namedPlans || writingPlan;
+    $('group-new-plan').disabled = !plansForGroup(selectedGroupId) || writingPlan;
   }
 
   function plansWithName(name, records = namedPlans) {
@@ -750,7 +931,7 @@
     const empty = $('saved-plans-empty');
     const previous = namedPlans;
     try {
-      const plans = cloudUid ? (groupId ? groupPlans : cloudPlans) : browserPlans();
+      const plans = cloudUid ? (groupId ? plansForGroup(groupId) : cloudPlans) : browserPlans();
       namedPlans = plans ? [...plans].sort((a, b) => a.name.localeCompare(b.name, 'es-AR')) : null;
     } catch {
       namedPlans = null;
@@ -758,7 +939,7 @@
     if (!cloudUid && namedPlans) reconcileLoadedPlan(namedPlans, previous);
     empty.hidden = Boolean(namedPlans?.length);
     $('export-browser-plans').hidden = Boolean(cloudUid || !namedPlans?.length);
-    const problem = groupId ? groupLoadProblem : cloudLoadProblem;
+    const problem = groupId ? groupLibraries.get(groupId)?.problem : cloudLoadProblem;
     const emptyMessage = groupId ? 'Todavía no hay planes en este grupo.' : 'Todavía no guardaste ningún plan.';
     setText(empty, namedPlans ? emptyMessage : cloudUid ? (problem || 'Cargando los planes…') : 'No se pudo acceder a los planes en este navegador.');
     const canDelete = !groupId || groups.some((group) => group.id === groupId && group.ownerUid === cloudUid);
@@ -894,14 +1075,17 @@
       refreshNamedPlans();
       return;
     }
-    const entries = (targetGroup ? groupPlans : cloudPlans) ?? [];
+    const library = groupLibraries.get(targetGroup);
+    if (targetGroup && !library) return;
+    const entries = (targetGroup ? library.plans : cloudPlans) ?? [];
     const previous = entries.find((record) => record.key === entry.key);
     if ((previous?.generation ?? null) === (entry.generation ?? null) && previous?.revision > entry.revision) return;
     const updated = [...entries.filter((record) => record.key !== entry.key), entry];
-    if (targetGroup) groupPlans = updated;
+    if (targetGroup) library.plans = updated;
     else cloudPlans = updated;
     if (targetGroup === groupId) refreshNamedPlans();
-    else refreshGroupCopyOptions();
+    if (targetGroup && targetGroup === selectedGroupId) refreshGroupPlanList();
+    if (!targetGroup) refreshGroupCopyOptions();
   }
 
   function applySavedPlan(saved) {
@@ -1053,11 +1237,11 @@
     }
   }
 
-  function generatePlanName() {
+  function generatePlanName(records) {
     const animals = ['Carpincho', 'Zorro', 'Cóndor', 'Puma', 'Colibrí', 'Lechuza', 'Yaguareté', 'Ciervo', 'Hornero', 'Guanaco', 'Quirquincho', 'Tucán', 'Murciélago', 'Liebre', 'Nutria', 'Tatú'];
     const epithets = ['del Alba', 'de la Luna', 'de Cristal', 'de Ónix', 'de las Brumas', 'de Fuego', 'del Bosque Encantado', 'de las Estrellas', 'del Viento', 'del Eclipse', 'de Plata', 'de la Aurora', 'del Sol Dorado', 'del Umbral', 'de Esmeralda', 'del Trueno'];
     const names = animals.flatMap((animal) => epithets.map((epithet) => `${animal} ${epithet}`));
-    const used = new Set(namedPlans.map(({ name }) => normalizedPlanName(name)));
+    const used = new Set(records.map(({ name }) => normalizedPlanName(name)));
     const available = names.filter((name) => !used.has(normalizedPlanName(name)));
     if (available.length) return available[Math.floor(Math.random() * available.length)];
     const base = names[Math.floor(Math.random() * names.length)];
@@ -1066,53 +1250,61 @@
     return `${base} ${number}`;
   }
 
-  async function createNewPlan() {
-    if (writingPlan || !namedPlans) return;
+  async function createNewPlan(id = groupId, fromGroups = false) {
+    const records = id ? plansForGroup(id) : namedPlans;
+    if (writingPlan || !records) return;
     const uid = cloudUid;
-    const id = groupId;
+    const editorGroup = groupId;
     const original = plan;
-    const openPlan = namedPlans.find(({ key }) => key === activePlanKey);
+    const sameWorkspace = editorGroup === id;
+    const openPlan = sameWorkspace && records.find(({ key }) => key === activePlanKey);
     const dirty = openPlan && openPlan.snapshot !== JSON.stringify(plan);
+    const notify = (message, error) => fromGroups ? showGroupStatus(message, error) : showHeaderPlanNotice(message, error);
     if (dirty) {
       const saved = await writeNamedPlan(plan.savedName);
       if (uid !== cloudUid || id !== groupId || plan !== original) return;
       if (!saved) {
-        showHeaderPlanNotice(namedSaveProblem, true);
+        notify(namedSaveProblem, true);
         return;
       }
     }
-    if (!namedPlans) return;
-    if (dirty && namedPlans.find(({ key }) => key === activePlanKey)?.snapshot !== JSON.stringify(plan)) {
-      showHeaderPlanNotice('El plan tiene cambios nuevos. Volvé a elegir Nuevo plan para guardarlos.', true);
+    if (dirty && namedPlans?.find(({ key }) => key === activePlanKey)?.snapshot !== JSON.stringify(plan)) {
+      notify('El plan tiene cambios nuevos. Volvé a elegir Nuevo plan para guardarlos.', true);
       return;
     }
-    if (!activePlanKey && JSON.stringify(plan) !== JSON.stringify(preset(plan.source))
+    if (sameWorkspace && !activePlanKey && JSON.stringify(plan) !== JSON.stringify(preset(plan.source))
       && !window.confirm('Hay cambios en el borrador sin nombre. ¿Querés empezar un plan nuevo sin guardar ese borrador?')) return;
-    const name = generatePlanName();
+    const currentRecords = id ? plansForGroup(id) : namedPlans;
+    if (!currentRecords) return;
+    const name = generatePlanName(currentRecords);
     const contents = { price: 0, deposit: 0, count: 1, amounts: {}, splits: {}, parties: [{ id: 1, name: '', weight: 100 }], mode: 'equal', nextId: 2, source: 'blank', savedName: name };
     const currentDraft = JSON.stringify(plan);
     writingPlan = true;
     closePlanNameEditor();
     syncSaveButton();
-    showHeaderPlanNotice('');
+    notify('');
     try {
-      const saved = await storePlanRecord(availablePlanKey(name), contents, null, uid, id);
-      if (uid !== cloudUid || id !== groupId) return;
+      const saved = await storePlanRecord(availablePlanKey(name, currentRecords), contents, null, uid, id);
+      if (uid !== cloudUid) return;
+      const stillHere = fromGroups ? showingGroups && id === selectedGroupId : editorGroup === groupId && !showingGroups;
       if (!saved) {
-        showHeaderPlanNotice('Ese nombre ya está en uso. Volvé a elegir Nuevo plan.', true);
+        if (stillHere) notify('Ese nombre ya está en uso. Volvé a elegir Nuevo plan.', true);
         return;
       }
-      if (plan === original && JSON.stringify(plan) === currentDraft) {
+      rememberSavedPlan(saved, id);
+      if (stillHere && editorGroup === groupId && plan === original && JSON.stringify(plan) === currentDraft) {
+        if (!sameWorkspace) switchGroup(id);
         plan = contents;
         chartPartyId = 0;
         $('pin-load-error').hidden = true;
         applySavedPlan(saved);
+        refreshNamedPlans();
         render();
+        if (fromGroups) openPlannerPage();
       }
-      rememberSavedPlan(saved, id);
-      showHeaderPlanNotice(`Creaste «${name}».`);
+      if (stillHere) notify(`Creaste «${name}».`);
     } catch {
-      if (uid === cloudUid && id === groupId) showHeaderPlanNotice('No se pudo crear el plan. Volvé a intentar.', true);
+      if (uid === cloudUid && (fromGroups ? id === selectedGroupId : id === groupId)) notify('No se pudo crear el plan. Volvé a intentar.', true);
     } finally {
       writingPlan = false;
       syncSaveButton();
@@ -1125,12 +1317,12 @@
     output.hidden = !message;
   }
 
-  function confirmPlanDeletion(entry) {
-    deleteRequest = { entry: { ...entry }, uid: cloudUid, id: groupId };
+  function confirmPlanDeletion(entry, id, fromGroups) {
+    deleteRequest = { entry: { ...entry }, uid: cloudUid, id, fromGroups };
     let scope = 'de este navegador';
-    if (groupId) scope = 'para todo el grupo';
+    if (id) scope = 'para todo el grupo';
     else if (cloudUid) scope = 'de tus planes personales';
-    const active = activePlanKey === entry.key;
+    const active = id === groupId && activePlanKey === entry.key;
     const draftNote = active ? ' Si hiciste cambios sin guardar, quedan como borrador.' : '';
     setText($('delete-plan-description'), `Se va a eliminar «${entry.name}» ${scope}.${draftNote}`);
     $('confirm-delete-plan').disabled = false;
@@ -1148,12 +1340,15 @@
   }
 
   function forgetCloudPlan(entry, id) {
-    const previous = id ? groupPlans : cloudPlans;
+    const library = groupLibraries.get(id);
+    const previous = id ? library?.plans : cloudPlans;
     const remaining = previous?.filter((record) => record.key !== entry.key
       || record.revision !== entry.revision || record.generation !== entry.generation);
-    if (id) groupPlans = remaining ?? null;
+    if (id) {
+      if (library) library.plans = remaining ?? null;
+    }
     else cloudPlans = remaining ?? null;
-    reconcileLoadedPlan(remaining ?? [], previous ?? [entry]);
+    if (id === groupId) reconcileLoadedPlan(remaining ?? [], previous ?? [entry]);
   }
 
   async function deleteNamedPlan(event) {
@@ -1162,23 +1357,29 @@
     const submit = $('confirm-delete-plan');
     const cancel = $('cancel-delete-plan');
     if (!request || submit.disabled) return;
-    const { entry, uid, id } = request;
+    const { entry, uid, id, fromGroups } = request;
     submit.disabled = true;
     cancel.disabled = true;
     showDeleteError('');
     try {
       const removed = uid ? await cloud.deletePlan(uid, planRecordId(entry.key), planVersion(entry), id) : deleteBrowserPlan(entry);
-      if (deleteRequest !== request || uid !== cloudUid || id !== groupId) return;
+      if (deleteRequest !== request || uid !== cloudUid) return;
       if (!removed) {
         showDeleteError('El plan cambió. Cancelá y volvé a abrir la confirmación.');
         return;
       }
       if (uid) forgetCloudPlan(entry, id);
       refreshNamedPlans();
+      refreshGroupPlanList();
       refreshImportList();
       $('delete-plan-dialog').close();
-      $('plan-name').focus();
-      showNamedPlanStatus(`Eliminaste «${entry.name}».`);
+      if (fromGroups) {
+        $('group-new-plan').focus();
+        showGroupStatus(`Eliminaste «${entry.name}».`);
+      } else {
+        $('plan-name').focus();
+        showNamedPlanStatus(`Eliminaste «${entry.name}».`);
+      }
     } catch {
       if (deleteRequest === request) {
         showDeleteError('No se pudo eliminar el plan. Volvé a intentar.');
@@ -1334,84 +1535,225 @@
     setText(status, message);
   }
 
+  function plansForGroup(id) {
+    return groupLibraries.get(id)?.plans ?? null;
+  }
+
+  function groupMemberCount(group) {
+    const count = group.memberEmails.length + 1;
+    return count === 1 ? '1 miembro' : count + ' miembros';
+  }
+
+  function groupMemberInitials(email) {
+    return email ? email.slice(0, 2).toLocaleUpperCase('es-AR') : 'A';
+  }
+
+  function setGroupForm(name, open) {
+    $('group-' + name + '-form').hidden = !open;
+    $('group-' + name + '-toggle').setAttribute('aria-expanded', String(open));
+  }
+
+  function setGroupTab(tab) {
+    $('group-plans-tab').setAttribute('aria-pressed', String(tab === 'plans'));
+    $('group-members-tab').setAttribute('aria-pressed', String(tab === 'members'));
+    $('group-plans-panel').hidden = tab !== 'plans';
+    $('group-members-panel').hidden = tab !== 'members';
+    if (tab === 'plans') {
+      setGroupForm('invite', false);
+      memberToRemove = '';
+      $('group-remove-confirm').hidden = true;
+    } else setGroupForm('copy', false);
+  }
+
   function refreshGroupCopyOptions() {
     const select = $('group-copy-plan');
     const selected = select.value;
     const plans = [...(cloudPlans ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'es-AR'));
     select.replaceChildren(new Option('Elegí un plan personal', ''), ...plans.map(({ name, key }) => new Option(name, key)));
     select.value = plans.some(({ key }) => key === selected) ? selected : '';
-    $('group-copy').hidden = !groupId || !plans.length;
+    $('group-copy-empty').hidden = plans.length > 0;
+    select.disabled = !plans.length;
     syncGroupCopyButton();
   }
 
   function syncGroupCopyButton() {
-    $('group-copy-submit').disabled = copyingGroupPlan || !groupPlans || !$('group-copy-plan').value;
+    $('group-copy-submit').disabled = copyingGroupPlan || !plansForGroup(selectedGroupId) || !$('group-copy-plan').value;
+  }
+
+  function refreshGroupMembers(group) {
+    const owner = group.ownerUid === cloudUid;
+    const members = [{ name: owner ? cloudEmail : 'Administración del grupo', email: owner ? cloudEmail : '', role: 'Propietario', canRemove: false },
+      ...[...group.memberEmails].sort().map((email) => ({ name: email, email, role: 'Miembro', canRemove: owner }))];
+    $('group-avatars').innerHTML = members.slice(0, 3).map(({ email }) =>
+      '<span class="group-avatar">' + safe(groupMemberInitials(email)) + '</span>').join('');
+    $('group-member-list').innerHTML = members.map(({ name, email, role, canRemove }) =>
+      '<li><div class="group-member-detail"><span class="group-avatar" aria-hidden="true">' + safe(groupMemberInitials(email)) +
+      '</span><div><strong>' + safe(name) + '</strong><p class="help group-member-role">' + role + '</p></div></div>' +
+      (canRemove ? '<div class="group-row-actions"><button class="icon-button" type="button" data-remove-group-member="' + safe(email) +
+      '" aria-label="Quitar acceso a ' + safe(email) + '" title="Quitar acceso">' + icon('trash') + '</button></div>' : '') + '</li>').join('');
+  }
+
+  function refreshGroupPlanList() {
+    const group = groups.find(({ id }) => id === selectedGroupId);
+    if (!showingGroups || !group) return;
+    const library = groupLibraries.get(group.id);
+    const records = library?.plans;
+    const owner = group.ownerUid === cloudUid;
+    const list = $('group-plan-list');
+    const ownerDelete = (record) => owner ? '<button type="button" class="icon-button delete-plan-button" data-delete-plan="' +
+      safe(record.key) + '" title="Eliminar" aria-label="Eliminar el plan ' + safe(record.name) + '">' + icon('trash') + '</button>' : '';
+    const focus = list.contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') : null;
+    list.innerHTML = [...(records ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'es-AR')).map((record) => {
+      const contents = JSON.parse(record.snapshot);
+      const detail = (contents.count === 1 ? '1 cuota' : contents.count + ' cuotas') + ' · ' + money(contents.price);
+      const pinLabel = record.pinned ? 'Desfijar' : 'Fijar';
+      return '<li><div class="group-plan-detail"><span class="group-item-icon">' + icon('file') + '</span><div><strong>' +
+        safe(record.name) + '</strong><p class="help">' + detail + '</p></div></div><div class="group-row-actions">' +
+        '<button type="button" class="icon-button" data-pin-plan="' + safe(record.key) + '" aria-label="' + pinLabel +
+        ' el plan ' + safe(record.name) + '" title="' + pinLabel + '" aria-pressed="' + record.pinned + '">' + icon('pin') + '</button>' +
+        ownerDelete(record) + '<button type="button" class="button" data-plan-key="' + safe(record.key) +
+        '" aria-label="Abrir ' + safe(record.name) + '">Abrir</button></div></li>';
+    }).join('');
+    if (focus) Array.from(list.querySelectorAll('button')).find((button) => button.getAttribute('aria-label') === focus)?.focus({ preventScroll: true });
+    const empty = $('group-plans-empty');
+    empty.hidden = Boolean(records?.length);
+    setText(empty, records ? 'Todavía no hay planes compartidos en este grupo.' : library?.problem || 'Cargando los planes…');
+    $('group-new-plan').disabled = !records || writingPlan;
+    $('group-copy-toggle').disabled = !records;
+    syncGroupCopyButton();
   }
 
   function refreshGroups() {
-    $('group-panel').hidden = !cloudUid;
-    const group = groups.find(({ id }) => id === groupId);
-    const select = $('plan-space');
-    const sorted = [...groups].sort((a, b) => a.name.localeCompare(b.name, 'es-AR'));
-    select.replaceChildren(new Option('Mis planes personales', ''), ...sorted.map(({ id, name }) => new Option(name, id)));
-    select.value = groupId ?? '';
-    const canManage = Boolean(group && group.ownerUid === cloudUid);
-    $('group-members').hidden = !group;
-    $('group-invite-form').hidden = !canManage;
-    $('group-invite-help').hidden = !canManage;
-    const emails = [...(group?.memberEmails ?? [])].sort();
-    const items = emails.map((email) => {
-      const item = document.createElement('li');
-      const label = document.createElement('span');
-      label.textContent = email;
-      item.append(label);
-      if (canManage) {
-        const button = planButton('Quitar acceso');
-        button.dataset.removeGroupMember = email;
-        button.setAttribute('aria-label', `Quitar acceso a ${email}`);
-        item.append(button);
-      }
-      return item;
-    });
-    $('group-member-list').replaceChildren(...items);
-    const description = group ? 'Los cambios en estos planes se comparten con el grupo.'
+    const active = groups.find(({ id }) => id === groupId);
+    const description = active ? 'Los cambios en estos planes se comparten con el grupo.'
       : cloudUid ? 'Tus planes personales se sincronizan con tu cuenta.'
       : 'Guardá una copia del plan actual para volver a cargarla en este navegador.';
+    setText($('plans-title'), active ? 'Planes del grupo' : 'Mis planes');
     setText($('plans-description'), description);
-    refreshGroupCopyOptions();
+    $('plan-scope-tools').hidden = !active;
     renderPlanHeader();
+    $('groups-header-account').hidden = !showingGroups || !cloudUid;
+    if (!showingGroups) return;
+    $('group-gate').hidden = Boolean(cloudUid);
+    $('group-workspace').hidden = !cloudUid;
+    if (!cloudUid) return;
+
+    const sorted = [...groups].sort((a, b) => a.name.localeCompare(b.name, 'es-AR'));
+    const group = sorted.find(({ id }) => id === selectedGroupId) ?? sorted[0];
+    selectedGroupId = group?.id ?? null;
+    const select = $('plan-space');
+    select.replaceChildren(...sorted.map(({ id, name }) => new Option(name, id)));
+    select.value = selectedGroupId ?? '';
+    select.disabled = !group;
+    $('group-mobile-picker').hidden = !group;
+    $('group-directory-list').innerHTML = sorted.map((entry) =>
+      '<li><button type="button" data-select-group="' + safe(entry.id) + '" aria-pressed="' + (entry.id === selectedGroupId) +
+      '"><span class="group-item-icon">' + icon('people') + '</span><span><strong>' + safe(entry.name) +
+      '</strong><span class="help">' + groupMemberCount(entry) + '</span></span>' + icon('next') + '</button></li>').join('');
+    $('group-detail').hidden = !group;
+    $('group-hero').hidden = !group;
+    $('group-empty').hidden = Boolean(group);
+    setText($('group-empty-message'), groupsProblem || (groupsLoaded ? 'Creá un grupo o ingresá con el correo al que le dieron acceso.' : 'Cargando tus grupos…'));
+    if (group) {
+      const owner = group.ownerUid === cloudUid;
+      setText($('group-title'), group.name);
+      setText($('group-meta'), groupMemberCount(group) + (owner ? ' · Administrás este grupo' : ' · Sos miembro'));
+      $('group-invite-toggle').hidden = !owner;
+      if (!owner) setGroupForm('invite', false);
+      refreshGroupMembers(group);
+      refreshGroupCopyOptions();
+      refreshGroupPlanList();
+    }
+    syncGroupLibraries();
+  }
+
+  function selectGroupPage(id) {
+    if (id === selectedGroupId || !groups.some((group) => group.id === id)) return;
+    selectedGroupId = id;
+    $('group-email').value = '';
+    setGroupForm('create', false);
+    setGroupTab('plans');
+    showGroupStatus('');
+    refreshGroups();
+  }
+
+  function syncGroupLibraries() {
+    const ids = new Set([groupId, showingGroups ? selectedGroupId : null].filter(Boolean));
+    for (const [id, library] of groupLibraries) {
+      if (!ids.has(id)) {
+        library.stop?.();
+        groupLibraries.delete(id);
+      }
+    }
+    if (!cloudUid) return;
+    const uid = cloudUid;
+    for (const id of ids) {
+      if (groupLibraries.has(id)) continue;
+      const library = { plans: null, problem: '' };
+      groupLibraries.set(id, library);
+      library.stop = cloud.watchPlans(uid, (records, confirmed) => {
+        if (groupLibraries.get(id) !== library || uid !== cloudUid) return;
+        const previous = library.plans;
+        library.plans = usableCloudPlans(records);
+        library.problem = '';
+        if (id === groupId) {
+          if (confirmed) reconcileLoadedPlan(library.plans, previous);
+          refreshNamedPlans();
+        }
+        if (id === selectedGroupId) refreshGroupPlanList();
+      }, () => {
+        if (groupLibraries.get(id) !== library || uid !== cloudUid) return;
+        library.plans = null;
+        library.problem = 'No se pudieron cargar los planes de este grupo.';
+        if (id === groupId) refreshNamedPlans();
+        if (id === selectedGroupId) refreshGroupPlanList();
+      }, id);
+    }
   }
 
   function switchGroup(id) {
     if (id === groupId) return;
-    stopGroupPlans?.();
     groupId = id;
-    groupPlans = null;
-    groupLoadProblem = '';
+    syncGroupLibraries();
     $('group-access-error').hidden = true;
-    $('group-email').value = '';
-    $('group-members').open = false;
-    $('group-copy').open = false;
-    showGroupStatus('');
     resetWorkspaceDraft();
     refreshGroups();
-    if (!id) return;
-    const uid = cloudUid;
-    stopGroupPlans = cloud.watchPlans(uid, (records, confirmed) => {
-      if (uid !== cloudUid || id !== groupId) return;
-      groupLoadProblem = '';
-      const previous = groupPlans;
-      groupPlans = usableCloudPlans(records);
-      if (confirmed) reconcileLoadedPlan(groupPlans, previous);
-      refreshNamedPlans();
-      syncGroupCopyButton();
-    }, () => {
-      if (uid !== cloudUid || id !== groupId) return;
-      groupPlans = null;
-      groupLoadProblem = 'No se pudieron cargar los planes de este grupo.';
-      refreshNamedPlans();
-      syncGroupCopyButton();
-    }, id);
+  }
+
+  function renderNavigation() {
+    const groupsPage = location.hash === '#grupos';
+    const changed = groupsPage !== showingGroups;
+    showingGroups = groupsPage;
+    $('site-header').dataset.section = groupsPage ? 'groups' : 'planner';
+    $('topbar').dataset.section = groupsPage ? 'groups' : 'planner';
+    $('planner-view').hidden = groupsPage;
+    $('header-plan').hidden = groupsPage;
+    $('header-actions').hidden = groupsPage;
+    $('groups-view').hidden = !groupsPage;
+    const current = $(groupsPage ? 'nav-groups' : 'nav-planner');
+    const other = $(groupsPage ? 'nav-planner' : 'nav-groups');
+    current.setAttribute('aria-current', 'page');
+    other.removeAttribute('aria-current');
+    if (changed) {
+      closePlanNameEditor();
+      hideSaveTooltip();
+      window.scrollTo(0, 0);
+    }
+    refreshGroups();
+    syncGroupLibraries();
+  }
+
+  function openPlannerPage() {
+    if (showingGroups) location.hash = '#planificador';
+    renderNavigation();
+    $('nav-planner').focus();
+  }
+
+  function openActiveGroupPage() {
+    if (groupId) selectGroupPage(groupId);
+    location.hash = '#grupos';
+    renderNavigation();
+    $('nav-groups').focus();
   }
 
   function applyCloudAccount(user) {
@@ -1420,21 +1762,26 @@
     $('cloud-sign-out').hidden = !uid;
     $('cloud-sign-in').disabled = false;
     $('cloud-sign-out').disabled = false;
+    $('group-sign-in').disabled = false;
+    setText($('group-sign-in-status'), '');
     setText($('cloud-account'), user?.email || 'Iniciá sesión para guardar planes en tu cuenta.');
     if (uid === cloudUid) return;
     stopCloudPlans?.();
     stopCloudGroups?.();
-    stopGroupPlans?.();
+    for (const library of groupLibraries.values()) library.stop?.();
+    groupLibraries.clear();
     cloudUid = uid;
     cloudEmail = user?.email?.toLowerCase() ?? '';
     cloudPlans = null;
     cloudLoadProblem = '';
     groups = [];
+    groupsLoaded = false;
+    groupsProblem = '';
     groupId = null;
-    groupPlans = null;
-    groupLoadProblem = '';
+    selectedGroupId = null;
     fileImportPlans = [];
-    $('group-create').open = false;
+    setGroupForm('create', false);
+    setGroupTab('plans');
     $('group-name').value = '';
     $('group-email').value = '';
     $('group-access-error').hidden = true;
@@ -1450,7 +1797,8 @@
       if (!groupId) {
         if (confirmed) reconcileLoadedPlan(cloudPlans, previous);
         refreshNamedPlans();
-      } else refreshGroupCopyOptions();
+      }
+      refreshGroupCopyOptions();
       if ($('plans-dialog').open) refreshImportList();
     }, () => {
       if (uid !== cloudUid) return;
@@ -1461,28 +1809,54 @@
     if (uid) stopCloudGroups = cloud.watchGroups(uid, cloudEmail, (records) => {
       if (uid !== cloudUid) return;
       groups = records;
-      if (groupId && !groups.some(({ id }) => id === groupId)) {
+      groupsLoaded = true;
+      groupsProblem = '';
+      const selectedRemoved = selectedGroupId && !groups.some(({ id }) => id === selectedGroupId);
+      const activeRemoved = groupId && !groups.some(({ id }) => id === groupId);
+      if (selectedRemoved) {
+        if (deleteRequest?.fromGroups && deleteRequest.id === selectedGroupId) {
+          deleteRequest = null;
+          $('delete-plan-dialog').close();
+        }
+        selectedGroupId = null;
+        setGroupTab('plans');
+        showGroupStatus('Ya no tenés acceso a ese grupo.', true);
+      }
+      if (activeRemoved) {
         switchGroup(null);
         $('group-access-error').hidden = false;
-        showGroupStatus('Ya no tenés acceso a ese grupo.', true);
-      } else refreshGroups();
+      }
+      refreshGroups();
     }, () => {
-      if (uid === cloudUid) showGroupStatus('No se pudieron cargar tus grupos. Volvé a abrir la página para reintentar.', true);
+      if (uid !== cloudUid) return;
+      groupsProblem = 'No se pudieron cargar tus grupos. Volvé a abrir la página para reintentar.';
+      if (groups.length) showGroupStatus(groupsProblem, true);
+      refreshGroups();
     });
   }
 
   async function enableCloudPlans() {
     const config = JSON.parse($('firebase-web-config').textContent);
-    if (!config || location.protocol === 'file:') return;
+    if (!config || location.protocol === 'file:') {
+      $('group-sign-in').hidden = true;
+      $('group-online').hidden = false;
+      return;
+    }
     $('cloud-plans').hidden = false;
     $('cloud-sign-in').disabled = true;
     setText($('cloud-account'), 'Conectando…');
+    setText($('group-sign-in-status'), 'Conectando…');
     try {
       const { connectFirebase } = await import('./firebase-plans.js');
       cloud = connectFirebase(config);
-      cloud.observeAccount(applyCloudAccount, () => setText($('cloud-account'), 'No se pudo comprobar tu sesión.'));
+      cloud.observeAccount(applyCloudAccount, () => {
+        const message = 'No se pudo comprobar tu sesión.';
+        setText($('cloud-account'), message);
+        setText($('group-sign-in-status'), message);
+      });
     } catch {
       setText($('cloud-account'), 'No se pudo conectar con Firebase. Tus planes locales siguen disponibles.');
+      setText($('group-sign-in-status'), 'No se pudo conectar. Volvé a abrir la página para reintentar.');
     }
   }
 
@@ -2218,13 +2592,16 @@
   let cloudEmail = '';
   let stopCloudPlans;
   let stopCloudGroups;
-  let stopGroupPlans;
   let cloudPlans = null;
   let cloudLoadProblem = '';
   let groups = [];
+  let groupsLoaded = false;
+  let groupsProblem = '';
   let groupId = null;
-  let groupPlans = null;
-  let groupLoadProblem = '';
+  let selectedGroupId = null;
+  let showingGroups = false;
+  let memberToRemove = '';
+  const groupLibraries = new Map();
   let copyingGroupPlan = false;
   let writingPlan = false;
   let importingPlans = false;
@@ -2264,6 +2641,11 @@
   $('rename-plan-submit').innerHTML = icon('saved');
   $('rename-plan-cancel').innerHTML = icon('close');
   $('my-plans').insertAdjacentHTML('afterbegin', icon('folder'));
+  for (const [id, name] of Object.entries({
+    'nav-planner': 'planner', 'nav-groups': 'people', 'group-create-toggle': 'plus', 'group-plans-tab': 'file',
+    'group-members-tab': 'people', 'group-invite-toggle': 'share', 'group-new-plan': 'plus', 'group-copy-toggle': 'copy'
+  })) $(id).insertAdjacentHTML('afterbegin', icon(name));
+  for (const id of ['group-create-cancel', 'group-copy-cancel', 'group-invite-cancel']) $(id).innerHTML = icon('close');
   function openPlans() {
     $('plan-name').value = plan.savedName ?? '';
     showNamedPlanStatus('');
@@ -2272,7 +2654,8 @@
     $('plans-dialog').showModal();
   }
   $('my-plans').addEventListener('click', openPlans);
-  $('new-plan').addEventListener('click', createNewPlan);
+  $('new-plan').addEventListener('click', () => createNewPlan());
+  $('current-plan-group').addEventListener('click', openActiveGroupPage);
   $('current-plan-name').addEventListener('click', openPlanNameEditor);
   $('rename-plan-form').addEventListener('submit', renameActivePlan);
   $('rename-plan-cancel').addEventListener('click', () => closePlanNameEditor(true));
@@ -2280,41 +2663,81 @@
   $('rename-plan-name').addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !$('rename-plan-cancel').disabled) closePlanNameEditor(true);
   });
-  $('cloud-sign-in').addEventListener('click', async (event) => {
+  async function signInWithGoogle(event) {
     const button = event.currentTarget;
     button.disabled = true;
     try {
       await cloud.signIn();
     } catch {
-      setText($('cloud-account'), 'No se pudo iniciar sesión con Google. Volvé a intentar.');
+      const message = 'No se pudo iniciar sesión con Google. Volvé a intentar.';
+      setText($('cloud-account'), message);
+      setText($('group-sign-in-status'), message);
     } finally { button.disabled = false; }
-  });
-  $('cloud-sign-out').addEventListener('click', async (event) => {
+  }
+  async function signOutOfGoogle(event) {
     const button = event.currentTarget;
     button.disabled = true;
     try {
       await cloud.signOut();
     } catch {
       setText($('cloud-account'), 'No se pudo cerrar la sesión.');
+      showGroupStatus('No se pudo cerrar la sesión.', true);
     } finally { button.disabled = false; }
+  }
+  $('cloud-sign-in').addEventListener('click', signInWithGoogle);
+  $('group-sign-in').addEventListener('click', signInWithGoogle);
+  $('cloud-sign-out').addEventListener('click', signOutOfGoogle);
+  $('groups-header-account').addEventListener('click', signOutOfGoogle);
+  window.addEventListener('hashchange', renderNavigation);
+  $('plan-space').addEventListener('change', (event) => selectGroupPage(event.target.value));
+  $('group-directory-list').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-select-group]');
+    if (!button) return;
+    selectGroupPage(button.dataset.selectGroup);
+    $('group-directory-list').querySelector('[aria-pressed="true"]')?.focus();
   });
-  $('plan-space').addEventListener('change', (event) => switchGroup(event.target.value || null));
+  $('group-personal-plans').addEventListener('click', () => {
+    switchGroup(null);
+    openPlannerPage();
+  });
+  $('plan-open-group').addEventListener('click', () => {
+    $('plans-dialog').close();
+    openActiveGroupPage();
+  });
+  $('plan-open-personal').addEventListener('click', () => switchGroup(null));
+  $('group-plans-tab').addEventListener('click', () => setGroupTab('plans'));
+  $('group-members-tab').addEventListener('click', () => setGroupTab('members'));
+  $('group-new-plan').addEventListener('click', () => createNewPlan(selectedGroupId, true));
+  for (const [name, input] of Object.entries({ create: 'group-name', invite: 'group-email', copy: 'group-copy-plan' })) {
+    $('group-' + name + '-toggle').addEventListener('click', () => {
+      const open = $('group-' + name + '-form').hidden;
+      if (name === 'invite') setGroupTab('members');
+      setGroupForm(name, open);
+      showGroupStatus('');
+      if (open) $(input).focus();
+    });
+    $('group-' + name + '-cancel').addEventListener('click', () => {
+      setGroupForm(name, false);
+      showGroupStatus('');
+      $('group-' + name + '-toggle').focus();
+    });
+  }
   $('group-create-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const name = $('group-name').value.trim();
     const uid = cloudUid;
     if (!uid || !name) return;
-    const button = event.currentTarget.querySelector('button');
+    const button = $('group-create-submit');
+    if (button.disabled) return;
     button.disabled = true;
     try {
       const group = await cloud.createGroup(uid, name);
       if (uid !== cloudUid) return;
       if (!groups.some(({ id }) => id === group.id)) groups = [...groups, group];
       $('group-name').value = '';
-      $('group-create').open = false;
-      switchGroup(group.id);
-      $('group-members').open = true;
-      $('group-email').focus();
+      setGroupForm('create', false);
+      selectGroupPage(group.id);
+      $('group-new-plan').focus();
       showGroupStatus(`Creaste «${name}».`);
     } catch {
       if (uid === cloudUid) showGroupStatus('No se pudo crear el grupo.', true);
@@ -2322,9 +2745,9 @@
   });
   async function changeGroupMember(email, add, button) {
     const uid = cloudUid;
-    const id = groupId;
+    const id = selectedGroupId;
     const group = groups.find((entry) => entry.id === id);
-    if (!email || !group || group.ownerUid !== uid) return;
+    if (!email || !group || group.ownerUid !== uid || button.disabled) return;
     if (add && (email === cloudEmail || group.memberEmails.includes(email))) {
       showGroupStatus('Ese correo ya tiene acceso al grupo.');
       return;
@@ -2336,41 +2759,64 @@
     button.disabled = true;
     try {
       await cloud.setGroupMember(id, email, add);
-      if (uid !== cloudUid || id !== groupId) return;
-      if (add) $('group-email').value = '';
+      if (uid !== cloudUid || id !== selectedGroupId) return;
+      if (add) {
+        $('group-email').value = '';
+        setGroupForm('invite', false);
+      } else {
+        memberToRemove = '';
+        $('group-remove-confirm').hidden = true;
+      }
+      $('group-invite-toggle').focus();
       showGroupStatus(add ? `Le diste acceso a ${email}.` : `Quitaste el acceso de ${email}.`);
     } catch {
-      if (uid === cloudUid && id === groupId) showGroupStatus('No se pudo cambiar el acceso al grupo.', true);
+      if (uid === cloudUid && id === selectedGroupId) showGroupStatus('No se pudo cambiar el acceso al grupo.', true);
     } finally { button.disabled = false; }
   }
   $('group-invite-form').addEventListener('submit', (event) => {
     event.preventDefault();
-    changeGroupMember($('group-email').value.trim().toLowerCase(), true, event.currentTarget.querySelector('button'));
+    changeGroupMember($('group-email').value.trim().toLowerCase(), true, $('group-invite-submit'));
   });
   $('group-member-list').addEventListener('click', (event) => {
     const button = event.target.closest('[data-remove-group-member]');
-    if (button) changeGroupMember(button.dataset.removeGroupMember, false, button);
+    if (!button) return;
+    memberToRemove = button.dataset.removeGroupMember;
+    setText($('group-remove-description'), `¿Quitar el acceso de ${memberToRemove} a este grupo?`);
+    $('group-remove-confirm').hidden = false;
+    $('group-remove-cancel').focus();
+  });
+  $('group-remove-cancel').addEventListener('click', () => {
+    memberToRemove = '';
+    $('group-remove-confirm').hidden = true;
+    $('group-invite-toggle').focus();
+  });
+  $('group-remove-submit').addEventListener('click', (event) => {
+    changeGroupMember(memberToRemove, false, event.currentTarget);
   });
   $('group-copy-plan').addEventListener('change', syncGroupCopyButton);
   $('group-copy-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const uid = cloudUid;
-    const id = groupId;
+    const id = selectedGroupId;
     const source = cloudPlans?.find(({ key }) => key === $('group-copy-plan').value);
-    if (!uid || !id || !source || copyingGroupPlan) return;
+    const records = plansForGroup(id);
+    if (!uid || !id || !source || !records || copyingGroupPlan) return;
     copyingGroupPlan = true;
     syncGroupCopyButton();
     try {
       const { name, snapshot } = source;
-      const saved = plansWithName(name, groupPlans).length ? null
-        : await storePlanRecord(availablePlanKey(name, groupPlans), { ...JSON.parse(snapshot), savedName: name }, null, uid, id);
-      if (uid !== cloudUid || id !== groupId) return;
+      const saved = plansWithName(name, records).length ? null
+        : await storePlanRecord(availablePlanKey(name, records), { ...JSON.parse(snapshot), savedName: name }, null, uid, id);
+      if (uid !== cloudUid) return;
+      if (saved) rememberSavedPlan(saved, id);
+      if (id !== selectedGroupId) return;
       if (saved) {
-        rememberSavedPlan(saved, id);
+        setGroupForm('copy', false);
         showGroupStatus(`Copiaste «${name}» al grupo.`);
+        $('group-copy-toggle').focus();
       } else showGroupStatus(`El grupo ya tiene un plan llamado «${name}».`, true);
     } catch {
-      if (uid === cloudUid && id === groupId) showGroupStatus('No se pudo copiar el plan al grupo.', true);
+      if (uid === cloudUid && id === selectedGroupId) showGroupStatus('No se pudo copiar el plan al grupo.', true);
     } finally {
       copyingGroupPlan = false;
       syncGroupCopyButton();
@@ -2432,46 +2878,60 @@
     if (saved) showNamedPlanStatus(`Guardaste «${name}».`);
     else showNamedPlanStatus(namedSaveProblem, true);
   });
-  $('saved-plans').addEventListener('click', async (event) => {
+  async function handlePlanListAction(event) {
+    const list = event.currentTarget;
+    const fromGroups = list.id === 'group-plan-list';
+    const id = fromGroups ? selectedGroupId : groupId;
+    const records = fromGroups ? plansForGroup(id) : namedPlans;
+    const notify = fromGroups ? showGroupStatus : showNamedPlanStatus;
     const remove = event.target.closest('[data-delete-plan]');
     if (remove) {
-      const entry = namedPlans?.find(({ key }) => key === remove.dataset.deletePlan);
-      if (entry) confirmPlanDeletion(entry);
+      const entry = records?.find(({ key }) => key === remove.dataset.deletePlan);
+      if (entry) confirmPlanDeletion(entry, id, fromGroups);
       return;
     }
     const pin = event.target.closest('[data-pin-plan]');
     if (pin) {
       const key = pin.dataset.pinPlan;
-      const entry = namedPlans?.find((item) => item.key === key);
+      const entry = records?.find((item) => item.key === key);
       if (!entry) return;
       const uid = cloudUid;
-      const id = groupId;
       try {
         if (uid) {
           pin.disabled = true;
           await cloud.pinPlan(uid, planRecordId(entry.key), !entry.pinned, id);
-          if (uid !== cloudUid || id !== groupId) return;
+          if (uid !== cloudUid || id !== (fromGroups ? selectedGroupId : groupId)) return;
         } else if (entry.pinned) localStorage.removeItem(pinKey(key));
         else localStorage.setItem(pinKey(key), '1');
       } catch {
         pin.disabled = false;
-        if (uid === cloudUid && id === groupId) showNamedPlanStatus('No se pudo cambiar el acceso fijado.', true);
+        if (uid === cloudUid && id === (fromGroups ? selectedGroupId : groupId)) notify('No se pudo cambiar el acceso fijado.', true);
         return;
       }
       refreshNamedPlans();
-      Array.from($('saved-plans').querySelectorAll('[data-pin-plan]')).find((button) => button.dataset.pinPlan === key)?.focus();
-      showNamedPlanStatus(entry.pinned ? `Desfijaste «${entry.name}».` : `Fijaste «${entry.name}» en el encabezado.`);
+      if (fromGroups) refreshGroupPlanList();
+      Array.from(list.querySelectorAll('[data-pin-plan]')).find((button) => button.dataset.pinPlan === key)?.focus();
+      notify(entry.pinned ? `Desfijaste «${entry.name}».` : `Fijaste «${entry.name}».`);
       return;
     }
     const button = event.target.closest('[data-plan-key]');
     if (!button) return;
-    if (loadNamedPlan(button.dataset.planKey)) {
-      $('plans-dialog').close();
+    const key = button.dataset.planKey;
+    if (fromGroups && id === groupId && key === activePlanKey) {
+      openPlannerPage();
+      return;
+    }
+    if (fromGroups) switchGroup(id);
+    if (loadNamedPlan(key)) {
+      if (fromGroups) openPlannerPage();
+      else $('plans-dialog').close();
     } else {
       refreshNamedPlans();
-      showNamedPlanStatus('No se pudo cargar ese plan.', true);
+      notify('No se pudo cargar ese plan.', true);
     }
-  });
+  }
+  $('saved-plans').addEventListener('click', handlePlanListAction);
+  $('group-plan-list').addEventListener('click', handlePlanListAction);
   $('pinned-list').addEventListener('click', (event) => {
     const button = event.target.closest('[data-plan-key]');
     if (!button || button.getAttribute('aria-current') === 'true') return;
@@ -2687,6 +3147,7 @@
   window.addEventListener('blur', cancelChartPress);
   new ResizeObserver(drawPaymentChart).observe($('chart-track'));
   refreshNamedPlans();
+  renderNavigation();
   enableCloudPlans();
   window.setInterval(() => {
     if (activePlanKey && $('rename-plan-form').hidden && !document.querySelector('dialog[open]')) writeNamedPlan(plan.savedName, true);

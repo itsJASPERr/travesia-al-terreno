@@ -18,9 +18,9 @@ Para traer planes de otro navegador, elegí **Exportar planes locales** en el na
 
 ## Grupos y planes compartidos
 
-Ingresá con Google y elegí **Crear grupo** en **Mis planes**. Usá **Miembros del grupo** para dar o quitar acceso por correo. El grupo aparece en el selector cuando la otra persona ingresa con esa cuenta de Google.
+Abrí **Grupos** en la navegación principal e ingresá con Google. Elegí **Crear grupo** o seleccioná uno existente. Usá **Invitar** y **Miembros** para dar o quitar acceso por correo. El grupo aparece cuando la otra persona entra con esa cuenta de Google.
 
-Con el grupo seleccionado, podés guardar un plan ahí o elegir **Copiar un plan personal al grupo**. La copia conserva el plan personal y se omite si el grupo ya tiene un plan con ese nombre. Los miembros pueden cargar, editar y fijar los planes compartidos. Usá el selector para volver a tus planes personales.
+En **Planes**, podés abrir, crear o fijar un plan compartido, o elegir **Copiar plan personal**. La copia conserva el plan personal y se omite si el grupo ya tiene un plan con ese nombre. El nombre del grupo aparece en el encabezado cuando editás un plan compartido. **Planificador** vuelve al plan que estabas editando y **Mis planes personales** vuelve a tu espacio personal.
 
 ## GitHub Pages
 

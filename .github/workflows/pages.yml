@@ -29,6 +29,7 @@ jobs:
         run: |
           install -Dm644 index.html _site/index.html
           install -Dm644 firebase-plans.js _site/firebase-plans.js
+          install -Dm644 invitation-landscape.jpg _site/invitation-landscape.jpg
       - name: Cargar el sitio
         uses: actions/upload-pages-artifact@v4
         with:

@@ -443,7 +443,42 @@
   #group-invite-target { overflow-wrap: anywhere; }
   .invitation-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .invitation-actions a.button { text-decoration: none; }
+  .groups-view.invitation-page {
+    display: grid; place-items: center; min-height: calc(100dvh - 55px); padding-block: clamp(20px, 5vh, 54px);
+    background: radial-gradient(ellipse at 12% 12%, #f5e6c7, transparent 48%), radial-gradient(ellipse at 88% 85%, #e7edda, transparent 54%), var(--paper);
+  }
+  .invitation-card {
+    display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); max-width: 940px; min-height: 460px;
+    overflow: hidden; border: 1px solid #e5decf; border-radius: 25px; background: #fffcf6; box-shadow: 0 18px 54px #463b2514;
+  }
+  .invitation-content { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-width: 0; padding: clamp(26px, 5vw, 58px); }
+  .invitation-mark {
+    display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 17px; border-radius: 16px;
+    background: #f7e7c1; color: #65471b;
+  }
+  .invitation-mark .icon { width: 25px; height: 25px; }
+  .invitation-card[data-joined] .invitation-mark { background: #e5edd7; color: var(--pine); }
+  .invitation-lead { margin-bottom: 5px; color: #725126; font-size: .88rem; font-weight: 700; }
+  .invitation-card[data-joined] .invitation-lead { color: var(--pine); }
+  .invitation-card h1 { font-size: clamp(2.15rem, 4.7vw, 3.55rem); line-height: 1.04; text-wrap: balance; overflow-wrap: anywhere; }
   #invitation-title:focus { outline: none; }
+  #invitation-status { margin-top: 13px; font-size: 1rem; line-height: 1.55; }
+  .invitation-content .invitation-actions { gap: 8px; margin-top: 21px; }
+  .invitation-content .invitation-actions:not(:has(> :not([hidden]))) { display: none; }
+  .invitation-content .invitation-actions .button { min-height: 48px; padding: 9px 14px; font-size: .91rem; }
+  .invitation-content .group-back { margin: 18px 0 0; }
+  #invitation-error { margin-top: 14px; }
+  .invitation-landscape { background: #d9cb9a url('./invitation-landscape.jpg') center 55% / cover no-repeat; }
+  @media (max-width: 660px) {
+    .groups-view.invitation-page { align-items: start; }
+    .invitation-card { display: flex; flex-direction: column; min-height: 0; border-radius: 20px; }
+    .invitation-landscape { order: -1; min-height: clamp(150px, 38vw, 215px); background-position: center 42%; }
+    .invitation-content { padding: 24px 20px; }
+    .invitation-mark { width: 43px; height: 43px; margin-bottom: 12px; border-radius: 13px; }
+    .invitation-mark .icon { width: 21px; height: 21px; }
+    .invitation-content .invitation-actions { width: 100%; }
+    .invitation-content .invitation-actions .primary { flex: 1 1 auto; }
+  }
   #group-invite-share .field, #group-open-link { width: 100%; }
   .group-open-sharing { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
   .group-open-sharing h3 { margin: 0; font-size: .9rem; }
@@ -737,18 +772,23 @@
   </div>
 </main>
 <main class="groups-view" id="groups-view" hidden>
-  <section class="wrap group-gate" id="invitation-view" aria-labelledby="invitation-title" hidden>
-    <h1 id="invitation-title" tabindex="-1">Invitación a un grupo</h1>
-    <p class="help action-feedback" id="invitation-status" role="status"></p>
-    <div class="invitation-actions">
-      <button class="button primary" id="invitation-sign-in" type="button" hidden>Ingresar con Google</button>
-      <button class="button" id="invitation-sign-out" type="button" hidden>Cerrar sesión</button>
-      <button class="button primary" id="invitation-accept" type="button" hidden>Aceptar invitación</button>
-      <button class="button" id="invitation-decline" type="button" hidden>Rechazar</button>
-      <a class="button primary" id="invitation-open-group" href="#grupos" hidden>Abrir grupo</a>
+  <section class="wrap invitation-card" id="invitation-view" aria-labelledby="invitation-title" hidden>
+    <div class="invitation-content">
+      <span class="invitation-mark" id="invitation-mark" aria-hidden="true"></span>
+      <p class="invitation-lead" id="invitation-lead" hidden></p>
+      <h1 id="invitation-title" tabindex="-1">Te invitaron a un grupo</h1>
+      <p class="help" id="invitation-status" role="status"></p>
+      <div class="invitation-actions">
+        <button class="button primary" id="invitation-sign-in" type="button" hidden>Ingresar con Google</button>
+        <button class="button" id="invitation-sign-out" type="button" hidden>Cerrar sesión</button>
+        <button class="button primary" id="invitation-accept" type="button" hidden>Aceptar invitación</button>
+        <button class="button" id="invitation-decline" type="button" hidden>Rechazar</button>
+        <a class="button primary" id="invitation-open-group" href="#grupos" hidden>Abrir grupo</a>
+      </div>
+      <p class="help error" id="invitation-error" role="status" hidden></p>
+      <a class="group-back" id="invitation-back" href="#grupos">Volver a Inicio</a>
     </div>
-    <p class="help error" id="invitation-error" role="status" hidden></p>
-    <a class="group-back" href="#grupos">Volver a Inicio</a>
+    <div class="invitation-landscape" aria-hidden="true"></div>
   </section>
   <section class="wrap group-gate" id="group-gate" aria-labelledby="groups-sign-in-title" hidden>
     <h1 id="groups-sign-in-title" tabindex="-1">Abrir grupo</h1>
@@ -2108,7 +2148,11 @@
     const group = invite && (open || invite.status === 'accepted') && groups.find(({ id }) => id === invite.groupId);
     const canRespond = open ? Boolean(invite && !group && groupsLoaded && receivedInvitations !== null && !receivedInvitationsProblem)
       : invite?.status === 'pending';
-    setText($('invitation-title'), invite ? invite.groupName : 'Invitación a un grupo');
+    const lead = group ? '¡Ya sos parte!' : invite && (open || canRespond) ? 'Te invitaron a' : '';
+    setText($('invitation-lead'), lead);
+    $('invitation-lead').hidden = !lead;
+    $('invitation-view').toggleAttribute('data-joined', Boolean(group));
+    setText($('invitation-title'), invite ? invite.groupName : 'Te invitaron a un grupo');
     $('invitation-sign-in').hidden = Boolean(cloudUid) || !cloudSessionKnown || Boolean(cloudStartupProblem);
     $('invitation-sign-out').hidden = open || !cloudUid || Boolean(invite) || receivedInvitations === null;
     $('invitation-accept').hidden = !canRespond;
@@ -2121,17 +2165,14 @@
     if (!cloudSessionKnown) message = 'Comprobando tu sesión…';
     else if (!cloudUid) message = cloudStartupProblem || (open ? 'Ingresá con Google para aceptar la invitación.' : 'Ingresá con el correo de Google al que te invitaron.');
     else if (open && !invite) message = invite === undefined ? 'Cargando la invitación…' : 'Este enlace abierto ya no está disponible.';
-    else if (open && group) message = 'Ya tenés acceso al grupo.';
+    else if (open && group) message = 'Ya tenés acceso al grupo y a sus planes.';
     else if (open && groupsProblem) message = groupsProblem;
     else if (receivedInvitationsProblem) message = 'No se pudo cargar la invitación. Volvé a intentar.';
     else if (receivedInvitations === null || (open && !groupsLoaded)) message = 'Cargando la invitación…';
     else if (!invite) message = 'Este enlace ya no está disponible para esta cuenta. Verificá que estés usando el correo invitado.';
-    else if (open) message = 'Aceptá la invitación para acceder al grupo y a sus planes.';
-    else if (canRespond) message = 'Pendiente. Aceptá la invitación para acceder al grupo y a sus planes.';
+    else if (open || canRespond) message = 'Sumate para ver y organizar los planes del grupo.';
     else message = `Invitación ${invitationStatuses[invite.status].toLocaleLowerCase('es-AR')}.`;
-    const status = $('invitation-status');
-    status.toggleAttribute('data-success', Boolean(group) || invite?.status === 'accepted' || invite?.status === 'declined');
-    setText(status, message);
+    setText($('invitation-status'), message);
   }
 
   function refreshGroupPlanList() {
@@ -2217,6 +2258,7 @@
     const needsSignIn = Boolean(requestedGroup && !cloudUid && !invitation);
     const page = $('groups-view');
     page.classList.toggle('group-detail-page', Boolean(detail));
+    page.classList.toggle('invitation-page', Boolean(invitation));
     if (!detail) page.style.removeProperty('--group-color');
     $('invitation-view').hidden = !invitation;
     $('group-status').hidden = Boolean(invitation) || needsSignIn;
@@ -3517,6 +3559,9 @@
   $('navigation-trigger').innerHTML = icon('menu');
   $('account-summary').insertAdjacentHTML('beforeend', icon('next'));
   $('planner-back').innerHTML = icon('next');
+  $('invitation-mark').innerHTML = icon('people');
+  $('invitation-accept').insertAdjacentHTML('beforeend', icon('next'));
+  $('invitation-open-group').insertAdjacentHTML('beforeend', icon('next'));
   $('planner-space-label').insertAdjacentHTML('afterbegin', icon('people'));
   $('planner-plans-label').insertAdjacentHTML('afterbegin', icon('file'));
   $('new-plan').insertAdjacentHTML('afterbegin', icon('plus'));
@@ -3527,7 +3572,7 @@
   for (const [id, name] of Object.entries({
     'nav-planner': 'planner', 'nav-groups': 'home', 'group-create-toggle': 'plus', 'group-plans-tab': 'file',
     'group-members-tab': 'people', 'group-invite-toggle': 'share', 'group-new-plan': 'plus', 'group-copy-toggle': 'copy',
-    'group-back': 'next', 'group-unavailable-back': 'next',
+    'group-back': 'next', 'group-unavailable-back': 'next', 'invitation-back': 'next',
     'planner-copy-plan': 'copy', 'planner-delete-plan': 'trash', 'planner-export-plans': 'download',
     'account-import-plans': 'upload', 'account-export-plans': 'download', 'cloud-sign-out': 'logout'
   })) $(id).insertAdjacentHTML('afterbegin', icon(name));

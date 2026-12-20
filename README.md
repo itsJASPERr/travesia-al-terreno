@@ -34,4 +34,4 @@ La dirección del navegador identifica el grupo y el plan abiertos. Al recargar 
 
 ## GitHub Pages
 
-Para publicar una actualización, ejecutá **Publicar en GitHub Pages** desde **Actions**, en la rama `main`. El flujo publica `index.html` y `firebase-plans.js`. Las reglas en `firestore.rules` protegen los planes y las invitaciones. Publicá esas reglas en el proyecto de Firebase antes de publicar el cambio de invitaciones en GitHub Pages.
+Para publicar una actualización, ejecutá **Publicar en GitHub Pages** desde **Actions**, en la rama `main`. El flujo publica `index.html`, `firebase-plans.js` y `invitation-landscape.jpg`. Las reglas en `firestore.rules` protegen los planes y las invitaciones. Publicá esas reglas en el proyecto de Firebase antes de publicar el cambio de invitaciones en GitHub Pages.

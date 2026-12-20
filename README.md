@@ -12,6 +12,12 @@ En el navegador donde los guardaste, abrí **Mis planes**, ingresá con Google y
 
 Para traer planes de otro navegador, elegí **Exportar planes locales** en el navegador original. Desde tu sesión de Google en el planificador, seleccioná ese archivo y marcá los planes que querés importar.
 
+## Grupos y planes compartidos
+
+Ingresá con Google y elegí **Crear grupo** en **Mis planes**. Usá **Miembros del grupo** para dar o quitar acceso por correo. El grupo aparece en el selector cuando la otra persona ingresa con esa cuenta de Google.
+
+Con el grupo seleccionado, podés guardar un plan ahí o elegir **Copiar un plan personal al grupo**. La copia conserva el plan personal y se omite si el grupo ya tiene un plan con ese nombre. Los miembros pueden cargar, editar y fijar los planes compartidos. Usá el selector para volver a tus planes personales.
+
 ## GitHub Pages
 
-Para publicar una actualización, ejecutá **Publicar en GitHub Pages** desde **Actions**, en la rama `main`. El flujo publica `index.html` y `firebase-plans.js`. Los planes de cada cuenta se guardan en Cloud Firestore con acceso restringido a su propietario mediante `firestore.rules`.
+Para publicar una actualización, ejecutá **Publicar en GitHub Pages** desde **Actions**, en la rama `main`. El flujo publica `index.html` y `firebase-plans.js`. `firestore.rules` restringe el acceso a cada plan personal a su propietario y a cada plan de grupo a sus miembros.

@@ -1,27 +1,65 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{userId}/plans/{planId} {
-      function isOwner() {
-        return request.auth != null && request.auth.uid == userId;
-      }
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
 
-      function validPlan() {
-        let plan = request.resource.data;
-        let fields = ['name', 'state', 'pinned', 'revision', 'updatedAt'];
-        return plan.keys().hasAll(fields) && plan.keys().hasOnly(fields)
-          && plan.name is string && plan.name.size() > 0 && plan.name.size() <= 80
-          && plan.state is string && plan.state.size() > 0 && plan.state.size() <= 250000
-          && plan.pinned is bool && plan.revision is int && plan.updatedAt is timestamp;
-      }
+    function validPlan() {
+      let plan = request.resource.data;
+      let fields = ['name', 'state', 'pinned', 'revision', 'updatedAt'];
+      return plan.keys().hasAll(fields) && plan.keys().hasOnly(fields)
+        && plan.name is string && plan.name.size() > 0 && plan.name.size() <= 80
+        && plan.state is string && plan.state.size() > 0 && plan.state.size() <= 250000
+        && plan.pinned is bool && plan.revision is int && plan.updatedAt is timestamp;
+    }
 
-      allow read: if isOwner();
-      allow create: if isOwner() && validPlan()
-        && request.resource.data.revision == 1 && request.resource.data.updatedAt == request.time;
-      allow update: if isOwner() && validPlan() && (
+    function validPlanCreate() {
+      return validPlan() && request.resource.data.revision == 1 && request.resource.data.updatedAt == request.time;
+    }
+
+    function validPlanUpdate() {
+      return validPlan() && (
         (request.resource.data.revision == resource.data.revision + 1 && request.resource.data.updatedAt == request.time)
         || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pinned'])
       );
+    }
+
+    function canAccess(group) {
+      return isOwner(group.ownerUid) || (request.auth != null
+        && request.auth.token.email_verified == true && request.auth.token.email is string
+        && request.auth.token.email.lower() in group.memberEmails);
+    }
+
+    function validGroup() {
+      let group = request.resource.data;
+      let fields = ['name', 'ownerUid', 'memberEmails'];
+      return group.keys().hasAll(fields) && group.keys().hasOnly(fields)
+        && group.name is string && group.name.size() > 0 && group.name.size() <= 80
+        && group.memberEmails is list && group.memberEmails.size() <= 100;
+    }
+
+    match /users/{userId}/plans/{planId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && validPlanCreate();
+      allow update: if isOwner(userId) && validPlanUpdate();
+    }
+
+    match /groups/{groupId} {
+      allow read: if canAccess(resource.data);
+      allow create: if isOwner(request.resource.data.ownerUid) && validGroup()
+        && request.resource.data.memberEmails.size() == 0;
+      allow update: if isOwner(resource.data.ownerUid) && validGroup()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberEmails']);
+
+      match /plans/{planId} {
+        function isMember() {
+          return canAccess(get(/databases/$(database)/documents/groups/$(groupId)).data);
+        }
+        allow read: if isMember();
+        allow create: if isMember() && validPlanCreate();
+        allow update: if isMember() && validPlanUpdate();
+      }
     }
   }
 }

@@ -20,7 +20,11 @@ Para traer planes de otro navegador, elegí **Exportar planes locales** desde el
 
 ## Grupos y planes compartidos
 
-Ingresá con Google y abrí **Inicio** desde el menú para ver **Tus grupos**. Elegí una tarjeta para abrir el detalle en **Planes**. También podés consultar **Miembros**. El enlace **Tus grupos**, encima del nombre del grupo, vuelve a Inicio. Si administrás un grupo, podés usar **Invitar** desde su tarjeta o desde el detalle para dar acceso por correo. El grupo aparece cuando la otra persona entra con esa cuenta de Google. Usá el ícono **Crear grupo** del encabezado para agregar otro grupo.
+Ingresá con Google y abrí **Inicio** desde el menú para ver **Tus grupos**. Elegí una tarjeta para abrir el detalle en **Planes**. También podés consultar **Miembros**. El enlace **Tus grupos**, encima del nombre del grupo, vuelve a Inicio. Usá el ícono **Crear grupo** del encabezado para agregar otro grupo.
+
+Si administrás un grupo, elegí **Invitar** en su tarjeta o en el detalle. Ingresá el correo de Google de la persona, creá la invitación y usá **Copiar enlace** para compartirla. La persona abre el enlace con ese correo y puede aceptar o rechazar. Al aceptar, obtiene acceso al grupo y a sus planes.
+
+En **Miembros → Invitaciones** ves el estado de cada invitación. Una invitación **Pendiente** se puede copiar o revocar. Si la revocás, el enlace deja de dar acceso. Para quitarle el acceso a alguien que ya aceptó, usá **Quitar acceso** en la lista de miembros.
 
 En **Planes**, podés abrir, crear o fijar un plan compartido, o elegir **Copiar plan personal**. La copia conserva el plan personal y se omite si el grupo ya tiene un plan con ese nombre. **Planificador**, en el menú, vuelve al plan que estabas editando. Desde **Espacio de trabajo**, podés cambiar a **Mis planes personales**.
 
@@ -28,4 +32,4 @@ La dirección del navegador identifica el grupo y el plan abiertos. Al recargar 
 
 ## GitHub Pages
 
-Para publicar una actualización, ejecutá **Publicar en GitHub Pages** desde **Actions**, en la rama `main`. El flujo publica `index.html` y `firebase-plans.js`. `firestore.rules` restringe el acceso a cada plan personal a su propietario y a cada plan de grupo a sus miembros.
+Para publicar una actualización, ejecutá **Publicar en GitHub Pages** desde **Actions**, en la rama `main`. El flujo publica `index.html` y `firebase-plans.js`. Las reglas en `firestore.rules` protegen los planes y las invitaciones. Publicá esas reglas en el proyecto de Firebase antes de publicar el cambio de invitaciones en GitHub Pages.

@@ -28,9 +28,24 @@ service cloud.firestore {
     }
 
     function canAccess(group) {
-      return isOwner(group.ownerUid) || (request.auth != null
-        && request.auth.token.email_verified == true && request.auth.token.email is string
-        && request.auth.token.email.lower() in group.memberEmails);
+      return isOwner(group.ownerUid) || (verifiedEmail() && request.auth.token.email.lower() in group.memberEmails);
+    }
+
+    function verifiedEmail() {
+      return request.auth != null && request.auth.token.email_verified == true && request.auth.token.email is string;
+    }
+
+    function groupPath(groupId) {
+      return /databases/$(database)/documents/groups/$(groupId);
+    }
+
+    function acceptingInvitation(groupId) {
+      let email = request.auth.token.email.lower();
+      let inviteId = groupId + ':' + email;
+      let invitation = /databases/$(database)/documents/groupInvitations/$(inviteId);
+      return !(email in resource.data.memberEmails)
+        && request.resource.data.memberEmails == resource.data.memberEmails.concat([email])
+        && get(invitation).data.status == 'pending' && getAfter(invitation).data.status == 'accepted';
     }
 
     function validGroup() {
@@ -38,7 +53,8 @@ service cloud.firestore {
       let fields = ['name', 'ownerUid', 'memberEmails'];
       return group.keys().hasAll(fields) && group.keys().hasOnly(fields)
         && group.name is string && group.name.size() > 0 && group.name.size() <= 80
-        && group.memberEmails is list && group.memberEmails.size() <= 100;
+        && group.memberEmails is list && group.memberEmails.size() <= 100
+        && group.memberEmails.toSet().size() == group.memberEmails.size();
     }
 
     match /users/{userId}/plans/{planId} {
@@ -52,12 +68,14 @@ service cloud.firestore {
       allow read: if canAccess(resource.data);
       allow create: if isOwner(request.resource.data.ownerUid) && validGroup()
         && request.resource.data.memberEmails.size() == 0;
-      allow update: if isOwner(resource.data.ownerUid) && validGroup()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberEmails']);
+      allow update: if validGroup() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberEmails']) && (
+        (isOwner(resource.data.ownerUid) && resource.data.memberEmails.hasAll(request.resource.data.memberEmails))
+        || (verifiedEmail() && acceptingInvitation(groupId))
+      );
 
       match /plans/{planId} {
         function group() {
-          return get(/databases/$(database)/documents/groups/$(groupId)).data;
+          return get(groupPath(groupId)).data;
         }
         function isMember() {
           return request.auth != null && canAccess(group());
@@ -67,6 +85,40 @@ service cloud.firestore {
         allow update: if isMember() && validPlanUpdate();
         allow delete: if request.auth != null && isOwner(group().ownerUid);
       }
+    }
+
+    match /groupInvitations/{inviteId} {
+      function isRecipient(invite) {
+        return verifiedEmail() && invite.email == request.auth.token.email.lower();
+      }
+
+      function newInvitation() {
+        let next = request.resource.data;
+        let fields = ['groupId', 'groupName', 'ownerUid', 'email', 'attempt', 'status', 'createdAt'];
+        let group = get(groupPath(next.groupId)).data;
+        return verifiedEmail() && isOwner(group.ownerUid) && next.ownerUid == group.ownerUid && next.groupName == group.name
+          && next.keys().hasAll(fields) && next.keys().hasOnly(fields)
+          && next.groupId is string && next.email is string && next.email.size() <= 254
+          && next.email == next.email.lower() && next.email.matches('^[^/@:\\s]+@[^/@:\\s]+$')
+          && inviteId == next.groupId + ':' + next.email
+          && next.email != request.auth.token.email.lower() && !(next.email in group.memberEmails)
+          && next.attempt is string && next.attempt.matches('^[a-f0-9-]{36}$')
+          && next.status == 'pending' && next.createdAt == request.time;
+      }
+
+      function validResponse() {
+        let next = request.resource.data;
+        return (isOwner(resource.data.ownerUid) && next.status == 'revoked')
+          || (isRecipient(resource.data) && (next.status == 'declined'
+            || (next.status == 'accepted' && next.email in getAfter(groupPath(next.groupId)).data.memberEmails
+              && !(next.email in get(groupPath(next.groupId)).data.memberEmails))));
+      }
+
+      allow read: if isOwner(resource.data.ownerUid) || isRecipient(resource.data);
+      allow create: if newInvitation();
+      allow update: if (resource.data.status == 'pending'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && validResponse())
+        || (resource.data.status != 'pending' && request.resource.data.attempt != resource.data.attempt && newInvitation());
     }
   }
 }

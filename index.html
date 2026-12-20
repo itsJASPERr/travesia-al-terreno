@@ -410,6 +410,14 @@
   .group-members-help { margin: 0 0 9px; }
   .group-gate .help { margin: 8px 0; }
   #group-invite-target { overflow-wrap: anywhere; }
+  #group-invitations { margin-top: 18px; }
+  .invitation-state { color: var(--green); font-weight: 650; }
+  .invitation-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .invitation-actions a.button { text-decoration: none; }
+  #group-invitation-list li { flex-wrap: wrap; }
+  #group-invitation-list .invitation-actions { margin-top: 0; }
+  #invitation-title:focus { outline: none; }
+  #group-invite-share .field { width: 100%; }
   .group-gate {
     max-width: 440px; margin: 30px auto; padding: 23px; background: var(--card);
     border: 1px solid var(--line); border-radius: var(--radius);
@@ -706,6 +714,19 @@
   </div>
 </main>
 <main class="wrap groups-view" id="groups-view" hidden>
+  <section class="group-gate" id="invitation-view" aria-labelledby="invitation-title" hidden>
+    <h1 id="invitation-title" tabindex="-1">Invitación a un grupo</h1>
+    <p class="help" id="invitation-status" role="status"></p>
+    <div class="invitation-actions">
+      <button class="button primary" id="invitation-sign-in" type="button" hidden>Ingresar con Google</button>
+      <button class="button" id="invitation-sign-out" type="button" hidden>Cerrar sesión</button>
+      <button class="button primary" id="invitation-accept" type="button" hidden>Aceptar invitación</button>
+      <button class="button" id="invitation-decline" type="button" hidden>Rechazar</button>
+      <a class="button primary" id="invitation-open-group" href="#grupos" hidden>Abrir grupo</a>
+    </div>
+    <p class="help error" id="invitation-error" role="status" hidden></p>
+    <a class="group-back" href="#grupos">Volver a Inicio</a>
+  </section>
   <section id="private-directory" aria-labelledby="private-directory-title">
     <div class="private-directory-head">
       <h1 id="private-directory-title" tabindex="-1">Mis planes personales</h1>
@@ -783,6 +804,11 @@
               <button class="button delete-plan-button" type="button" id="group-remove-submit">Quitar acceso</button>
             </div>
           </div>
+          <section id="group-invitations" aria-labelledby="group-invitations-title" hidden>
+            <h2 id="group-invitations-title">Invitaciones</h2>
+            <p class="help" id="group-invitations-message" role="status"></p>
+            <ul class="group-member-list" id="group-invitation-list"></ul>
+          </section>
         </section>
       </div>
     </section>
@@ -798,11 +824,19 @@
       <label class="field-label" for="group-email">Correo de Google</label>
       <div class="group-inline-actions">
         <input class="field" id="group-email" type="email" placeholder="nombre@ejemplo.com" maxlength="254" required autofocus>
-        <button class="button primary" id="group-invite-submit" type="submit">Dar acceso</button>
+        <button class="button primary" id="group-invite-submit" type="submit">Crear invitación</button>
       </div>
-      <p class="help">El grupo le aparece al ingresar con ese correo.</p>
+      <p class="help">La persona tiene que aceptar con esta cuenta de Google para entrar al grupo.</p>
       <p class="help error" id="group-invite-error" role="status" hidden></p>
     </form>
+    <div class="plan-save-form" id="group-invite-share" hidden>
+      <label class="field-label" for="group-invite-link">Enlace de invitación</label>
+      <input class="field" id="group-invite-link" readonly>
+      <div class="invitation-actions">
+        <button class="button primary" id="group-invite-copy" type="button">Copiar enlace</button>
+      </div>
+      <p class="help" id="group-invite-copy-status" role="status"></p>
+    </div>
   </div>
 </dialog>
 <dialog id="rename-plan-dialog" aria-labelledby="rename-plan-title">
@@ -1928,6 +1962,65 @@
       '" aria-label="Quitar acceso a ' + safe(email) + '" title="Quitar acceso">' + icon('trash') + '</button></div>' : '') + '</li>').join('');
   }
 
+  const invitationStatuses = { pending: 'Pendiente', accepted: 'Aceptada', declined: 'Rechazada', revoked: 'Revocada' };
+
+  function refreshGroupInvitations() {
+    const group = showingGroups && groups.find(({ id }) => id === selectedGroupId);
+    const owner = group && group.ownerUid === cloudUid;
+    $('group-invitations').hidden = !owner;
+    if (!owner) return;
+    const invites = (ownedInvitations ?? []).filter(({ groupId }) => groupId === group.id)
+      .sort((a, b) => a.email.localeCompare(b.email, 'es-AR'));
+    const list = $('group-invitation-list');
+    const focus = list.contains(document.activeElement) ? document.activeElement.dataset : {};
+    list.innerHTML = invites.map(({ email, status, attempt }) => `<li>
+      <div class="group-member-detail"><div><strong>${safe(email)}</strong>
+        <p class="help invitation-state" data-invitation-state="${safe(status)}">${invitationStatuses[status]}</p></div></div>
+      ${status === 'pending' ? `<div class="invitation-actions">
+        <button class="button" type="button" data-copy-invitation="${safe(attempt)}" aria-label="Copiar enlace para ${safe(email)}">Copiar enlace</button>
+        <button class="button delete-plan-button" type="button" data-revoke-invitation="${safe(attempt)}" aria-label="Revocar invitación a ${safe(email)}">Revocar</button>
+      </div>` : ''}</li>`).join('');
+    const message = $('group-invitations-message');
+    setText(message, ownedInvitationsProblem ? 'No se pudieron cargar las invitaciones.'
+      : ownedInvitations === null ? 'Cargando invitaciones…' : 'Todavía no creaste invitaciones.');
+    message.hidden = invites.length > 0 && !ownedInvitationsProblem;
+    if (focus.copyInvitation || focus.revokeInvitation) {
+      const matching = Array.from(list.querySelectorAll('button')).find(({ dataset }) => focus.copyInvitation
+        ? dataset.copyInvitation === focus.copyInvitation : dataset.revokeInvitation === focus.revokeInvitation);
+      (matching ?? $('group-invite-toggle')).focus({ preventScroll: true });
+    }
+  }
+
+  function receivedInvitation() {
+    const { invitation } = readRoute();
+    return receivedInvitations?.find(({ attempt }) => attempt === invitation);
+  }
+
+  function refreshInvitationPage() {
+    if (!showingGroups || !readRoute().invitation) return;
+    const invite = receivedInvitation();
+    const canRespond = invite?.status === 'pending';
+    const group = invite?.status === 'accepted' && groups.find(({ id }) => id === invite.groupId);
+    setText($('invitation-title'), invite ? invite.groupName : 'Invitación a un grupo');
+    $('invitation-sign-in').hidden = Boolean(cloudUid) || !cloudSessionKnown || Boolean(cloudStartupProblem);
+    $('invitation-sign-out').hidden = !cloudUid || Boolean(invite) || receivedInvitations === null;
+    $('invitation-accept').hidden = !canRespond;
+    $('invitation-decline').hidden = !canRespond;
+    $('invitation-accept').disabled = Boolean(respondingToInvitation);
+    $('invitation-decline').disabled = Boolean(respondingToInvitation);
+    $('invitation-open-group').hidden = !group;
+    if (group) $('invitation-open-group').href = routeHash({ page: 'grupos', group: group.id });
+    let message;
+    if (!cloudSessionKnown) message = 'Comprobando tu sesión…';
+    else if (!cloudUid) message = cloudStartupProblem || 'Ingresá con el correo de Google al que te invitaron.';
+    else if (receivedInvitationsProblem) message = 'No se pudo cargar la invitación. Volvé a intentar.';
+    else if (receivedInvitations === null) message = 'Cargando la invitación…';
+    else if (!invite) message = 'Este enlace ya no está disponible para esta cuenta. Verificá que estés usando el correo invitado.';
+    else if (canRespond) message = 'Pendiente. Aceptá la invitación para acceder al grupo y a sus planes.';
+    else message = `Invitación ${invitationStatuses[invite.status].toLocaleLowerCase('es-AR')}.`;
+    setText($('invitation-status'), message);
+  }
+
   function refreshGroupPlanList() {
     const group = groups.find(({ id }) => id === selectedGroupId);
     if (!showingGroups || !group) return;
@@ -2010,13 +2103,19 @@
     const sorted = [...groups].sort((a, b) => a.name.localeCompare(b.name, 'es-AR'));
     fillPlannerTabs('planner-space', [{ key: '', name: 'Mis planes personales' }, ...sorted.map(({ id, name }) => ({ key: id, name }))]);
     renderPlanHeader();
-    $('group-create-toggle').hidden = !showingGroups || !cloudUid;
+    const { group: requestedGroup, invitation } = readRoute();
+    $('group-create-toggle').hidden = !showingGroups || !cloudUid || Boolean(invitation);
     if (!showingGroups) return;
-    const requestedGroup = readRoute().group;
-    $('private-directory').hidden = Boolean(requestedGroup);
-    $('group-status').hidden = Boolean(requestedGroup) && !cloudUid;
-    $('group-gate').hidden = !requestedGroup || Boolean(cloudUid);
-    $('group-workspace').hidden = !cloudUid;
+    $('invitation-view').hidden = !invitation;
+    $('private-directory').hidden = Boolean(requestedGroup || invitation);
+    $('group-status').hidden = Boolean(invitation || (requestedGroup && !cloudUid));
+    $('group-gate').hidden = Boolean(invitation) || !requestedGroup || Boolean(cloudUid);
+    $('group-workspace').hidden = !cloudUid || Boolean(invitation);
+    if (invitation) {
+      selectedGroupId = null;
+      refreshInvitationPage();
+      return;
+    }
     refreshPrivatePlans();
     if (!cloudUid) return;
 
@@ -2035,6 +2134,7 @@
       setText($('group-meta'), groupMemberCount(group) + (owner ? ' · Administrás este grupo' : ' · Sos miembro'));
       $('group-invite-toggle').hidden = !owner;
       refreshGroupMembers(group);
+      refreshGroupInvitations();
       refreshGroupCopyOptions();
       refreshGroupPlanList();
     }
@@ -2095,7 +2195,7 @@
     const params = new URLSearchParams(query);
     const group = params.get('grupo') || null;
     return { page: !page || page === 'grupos' ? 'grupos' : 'planificador', group,
-      plan: params.get('plan') || null, local: !group && params.get('local') === '1' };
+      plan: params.get('plan') || null, local: !group && params.get('local') === '1', invitation: params.get('invitacion') || null };
   }
 
   function routeHash({ page, group, plan: planId, local }) {
@@ -2229,12 +2329,12 @@
 
   function renderNavigation() {
     if (renderedHash === location.hash) return;
-    const previousGroup = readRoute(renderedHash ?? '').group;
+    const previous = readRoute(renderedHash ?? '');
     renderedHash = location.hash;
     const route = readRoute();
     const groupsPage = route.page === 'grupos';
     const changed = groupsPage !== showingGroups;
-    const groupPageChanged = groupsPage && (changed || route.group !== previousGroup);
+    const groupPageChanged = groupsPage && (changed || route.group !== previous.group || route.invitation !== previous.invitation);
     showingGroups = groupsPage;
     $('site-header').dataset.section = groupsPage ? 'groups' : 'planner';
     $('topbar').dataset.section = groupsPage ? 'groups' : 'planner';
@@ -2260,6 +2360,7 @@
       if (groupPageChanged) {
         resetGroupDetail();
         showGroupStatus('');
+        $('invitation-error').hidden = true;
       }
       if (cloudSessionKnown && !pendingEditorRoute && groupId === null && !activePlanKey) resumeEditorFromGroupPage();
       showEditorGate();
@@ -2274,7 +2375,7 @@
     }
     refreshGroups();
     if (groupPageChanged) {
-      const title = !route.group ? 'private-directory-title' : !cloudUid ? 'groups-sign-in-title'
+      const title = route.invitation ? 'invitation-title' : !route.group ? 'private-directory-title' : !cloudUid ? 'groups-sign-in-title'
         : $('group-detail').hidden ? 'group-unavailable-back' : 'group-title';
       $(title).focus({ preventScroll: true });
     }
@@ -2313,6 +2414,7 @@
     setText($('cloud-account'), email || (name ? '' : 'Sesión iniciada'));
     if (uid === cloudUid) {
       syncSaveButton();
+      refreshInvitationPage();
       if (pendingEditorRoute) restoreEditorRoute();
       else rememberEditorRoute();
       return;
@@ -2321,6 +2423,8 @@
     if ($('import-plans-dialog').open) $('import-plans-dialog').close();
     stopCloudPlans?.();
     stopCloudGroups?.();
+    stopOwnedInvitations?.();
+    stopReceivedInvitations?.();
     for (const library of groupLibraries.values()) library.stop?.();
     groupLibraries.clear();
     cloudUid = uid;
@@ -2331,6 +2435,12 @@
     groups = [];
     groupsLoaded = false;
     groupsProblem = '';
+    ownedInvitations = null;
+    receivedInvitations = null;
+    ownedInvitationsProblem = false;
+    receivedInvitationsProblem = false;
+    respondingToInvitation = null;
+    $('invitation-error').hidden = true;
     groupId = null;
     selectedGroupId = null;
     if (!pendingEditorRoute?.foreground) pendingEditorRoute = null;
@@ -2345,6 +2455,28 @@
     refreshGroups();
     if (pendingEditorRoute) restoreEditorRoute();
     else rememberEditorRoute();
+    if (uid) {
+      stopOwnedInvitations = cloud.watchInvitations('ownerUid', uid, (records) => {
+        if (uid !== cloudUid) return;
+        ownedInvitations = records;
+        ownedInvitationsProblem = false;
+        refreshGroupInvitations();
+      }, () => {
+        if (uid !== cloudUid) return;
+        ownedInvitationsProblem = true;
+        refreshGroupInvitations();
+      });
+      stopReceivedInvitations = cloud.watchInvitations('email', cloudEmail, (records) => {
+        if (uid !== cloudUid) return;
+        receivedInvitations = records;
+        receivedInvitationsProblem = false;
+        refreshInvitationPage();
+      }, () => {
+        if (uid !== cloudUid) return;
+        receivedInvitationsProblem = true;
+        refreshInvitationPage();
+      });
+    }
     if (uid) stopCloudPlans = cloud.watchPlans(uid, (records, confirmed) => {
       if (uid !== cloudUid) return;
       cloudLoadProblem = '';
@@ -2415,6 +2547,7 @@
       $('cloud-sign-in').hidden = true;
       $('account-online').hidden = false;
       syncSaveButton();
+      refreshInvitationPage();
       if (pendingEditorRoute) restoreEditorRoute();
       else rememberEditorRoute();
       return;
@@ -2429,6 +2562,7 @@
         cloudSessionKnown = true;
         cloudStartupProblem = message;
         syncSaveButton();
+        refreshInvitationPage();
         showAccountStatus(message);
         setText($('group-sign-in-status'), message);
         restoreEditorRoute();
@@ -2437,6 +2571,7 @@
       cloudSessionKnown = true;
       cloudStartupProblem = 'No se pudo conectar. Volvé a abrir la página para reintentar.';
       syncSaveButton();
+      refreshInvitationPage();
       showAccountStatus('No se pudo conectar. Tus planes locales siguen disponibles.');
       setText($('group-sign-in-status'), cloudStartupProblem);
       restoreEditorRoute();
@@ -3173,6 +3308,8 @@
   let cloudEmail = '';
   let stopCloudPlans;
   let stopCloudGroups;
+  let stopOwnedInvitations;
+  let stopReceivedInvitations;
   let cloudPlans = null;
   let cloudPlansConfirmed = false;
   let cloudSessionKnown = false;
@@ -3184,6 +3321,12 @@
   let groupId = null;
   let selectedGroupId = null;
   let invitedGroupId = null;
+  let sharedInvitation = null;
+  let ownedInvitations = null;
+  let receivedInvitations = null;
+  let ownedInvitationsProblem = false;
+  let receivedInvitationsProblem = false;
+  let respondingToInvitation = null;
   let showingGroups = false;
   let renderedHash;
   let pendingEditorRoute = null;
@@ -3326,6 +3469,7 @@
       const message = 'No se pudo iniciar sesión con Google. Volvé a intentar.';
       showAccountStatus(message);
       setText($('group-sign-in-status'), message);
+      if (readRoute().invitation) showInvitationError(message);
       if (pendingEditorRoute?.foreground) showEditorGate(message, 'sign-in');
     } finally { button.disabled = false; }
   }
@@ -3337,11 +3481,14 @@
     } catch {
       showAccountStatus('No se pudo cerrar la sesión.');
       showGroupStatus('No se pudo cerrar la sesión.', true);
+      if (readRoute().invitation) showInvitationError('No se pudo cerrar la sesión.');
       if (pendingEditorRoute?.foreground) showEditorGate('No se pudo cerrar la sesión. Volvé a intentar.', 'sign-out');
     } finally { button.disabled = false; }
   }
   $('cloud-sign-in').addEventListener('click', signInWithGoogle);
   $('group-sign-in').addEventListener('click', signInWithGoogle);
+  $('invitation-sign-in').addEventListener('click', signInWithGoogle);
+  $('invitation-sign-out').addEventListener('click', signOutOfGoogle);
   $('plan-route-sign-in').addEventListener('click', signInWithGoogle);
   $('cloud-sign-out').addEventListener('click', signOutOfGoogle);
   $('plan-route-sign-out').addEventListener('click', signOutOfGoogle);
@@ -3410,6 +3557,9 @@
     const dialog = $('group-invite-dialog');
     if (!showingGroups || !group || dialog.open || $('group-invite-submit').disabled) return;
     invitedGroupId = id;
+    sharedInvitation = null;
+    $('group-invite-form').hidden = false;
+    $('group-invite-share').hidden = true;
     $('group-email').value = '';
     setText($('group-invite-target'), group.name);
     showGroupInviteError('');
@@ -3422,6 +3572,7 @@
     if (!dialog.open) return;
     const id = invitedGroupId;
     invitedGroupId = null;
+    sharedInvitation = null;
     dialog.close();
     if (restoreFocus) {
       const trigger = id === selectedGroupId ? $('group-invite-toggle')
@@ -3438,47 +3589,132 @@
   });
   $('group-email').addEventListener('input', () => showGroupInviteError(''));
 
-  async function changeGroupMember(email, add, button) {
+  function invitationLink(attempt) {
+    const link = new URL(location.pathname, location.origin);
+    link.hash = '#grupos?' + new URLSearchParams({ invitacion: attempt });
+    return link.href;
+  }
+
+  function showInviteLink(invite) {
+    if (!$('group-invite-dialog').open || invitedGroupId !== invite.groupId) return;
+    sharedInvitation = invite;
+    $('group-invite-form').hidden = true;
+    $('group-invite-share').hidden = false;
+    $('group-invite-link').value = invitationLink(invite.attempt);
+    setText($('group-invite-copy-status'), 'Invitación pendiente. Compartí el enlace con el correo invitado.');
+    $('group-invite-copy').focus();
+  }
+
+  $('group-invite-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
     const uid = cloudUid;
-    const id = add ? invitedGroupId : selectedGroupId;
-    const group = groups.find((entry) => entry.id === id);
-    if (!email || !group || group.ownerUid !== uid || button.disabled) return;
-    if (add && (email === cloudEmail || group.memberEmails.includes(email))) {
+    const id = invitedGroupId;
+    const group = groups.find((entry) => entry.id === id && entry.ownerUid === uid);
+    const email = $('group-email').value.trim().toLowerCase();
+    const button = $('group-invite-submit');
+    if (!email || !group || button.disabled) return;
+    if (email === cloudEmail || group.memberEmails.includes(email)) {
       showGroupInviteError('Ese correo ya tiene acceso al grupo.');
       return;
     }
-    if (add && group.memberEmails.length >= 100) {
+    if (group.memberEmails.length >= 100) {
       showGroupInviteError('El grupo ya tiene 100 correos con acceso.');
       return;
     }
-    const isCurrent = () => uid === cloudUid && showingGroups && id === (add ? invitedGroupId : selectedGroupId);
+    if (/[/\s:]/.test(email)) {
+      showGroupInviteError('Ingresá un correo de Google válido.');
+      return;
+    }
+    const pending = () => ownedInvitations?.find((invite) => invite.groupId === id && invite.email === email && invite.status === 'pending');
+    const existing = pending();
+    if (existing) { showInviteLink(existing); return; }
     button.disabled = true;
-    if (add) $('group-invite-cancel').disabled = true;
+    $('group-invite-cancel').disabled = true;
+    showGroupInviteError('');
     try {
-      await cloud.setGroupMember(id, email, add);
-      if (!isCurrent()) return;
-      if (add) {
-        closeGroupInvite(true);
-      } else {
-        memberToRemove = '';
-        $('group-remove-confirm').hidden = true;
-        $('group-invite-toggle').focus();
-      }
-      showGroupStatus(add ? `Le diste acceso a ${email}.` : `Quitaste el acceso de ${email}.`);
+      const invite = await cloud.createInvitation(group, email);
+      if (uid === cloudUid) showInviteLink(invite);
     } catch {
-      if (isCurrent()) {
-        if (add) showGroupInviteError('No se pudo dar acceso al grupo. Volvé a intentar.');
-        else showGroupStatus('No se pudo cambiar el acceso al grupo.', true);
+      if (uid === cloudUid && id === invitedGroupId) {
+        const duplicate = pending();
+        if (duplicate) showInviteLink(duplicate);
+        else showGroupInviteError('No se pudo crear la invitación. Volvé a intentar.');
       }
     } finally {
       button.disabled = false;
-      if (add) $('group-invite-cancel').disabled = false;
+      $('group-invite-cancel').disabled = false;
+    }
+  });
+
+  async function copyInvitation(invite, fromDialog = false) {
+    const uid = cloudUid;
+    try {
+      await navigator.clipboard.writeText(invitationLink(invite.attempt));
+      if (uid !== cloudUid) return;
+      if (fromDialog && sharedInvitation === invite) setText($('group-invite-copy-status'), 'Enlace copiado.');
+      else if (!fromDialog && selectedGroupId === invite.groupId) showGroupStatus('Enlace de invitación copiado.');
+    } catch {
+      if (uid !== cloudUid || (fromDialog ? sharedInvitation !== invite : selectedGroupId !== invite.groupId)) return;
+      if (!fromDialog) {
+        openGroupInvite(invite.groupId);
+        showInviteLink(invite);
+      }
+      $('group-invite-link').focus();
+      $('group-invite-link').select();
+      setText($('group-invite-copy-status'), 'Copiá el enlace seleccionado.');
     }
   }
-  $('group-invite-form').addEventListener('submit', (event) => {
-    event.preventDefault();
-    changeGroupMember($('group-email').value.trim().toLowerCase(), true, $('group-invite-submit'));
+
+  $('group-invite-copy').addEventListener('click', () => {
+    if (sharedInvitation) copyInvitation(sharedInvitation, true);
   });
+  $('group-invitation-list').addEventListener('click', async (event) => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const { revokeInvitation, copyInvitation: copyAttempt } = button.dataset;
+    const uid = cloudUid;
+    const invite = ownedInvitations?.find(({ attempt, groupId, status }) =>
+      attempt === (revokeInvitation || copyAttempt) && groupId === selectedGroupId && status === 'pending');
+    if (!invite) return;
+    if (copyAttempt) { copyInvitation(invite); return; }
+    button.disabled = true;
+    try {
+      await cloud.revokeInvitation(invite);
+      if (uid === cloudUid && invite.groupId === selectedGroupId) showGroupStatus('Revocaste la invitación.');
+    } catch {
+      if (uid === cloudUid && invite.groupId === selectedGroupId) showGroupStatus('No se pudo revocar la invitación. Volvé a intentar.', true);
+    } finally { button.disabled = false; }
+  });
+
+  function showInvitationError(message) {
+    setText($('invitation-error'), message);
+    $('invitation-error').hidden = !message;
+  }
+
+  async function respondToInvitation(accept) {
+    const invite = receivedInvitation();
+    const uid = cloudUid;
+    if (!uid || invite?.status !== 'pending' || respondingToInvitation) return;
+    const attempt = invite.attempt;
+    respondingToInvitation = attempt;
+    showInvitationError('');
+    refreshInvitationPage();
+    try {
+      await cloud.respondToInvitation(invite, accept);
+    } catch {
+      if (uid === cloudUid && readRoute().invitation === attempt) {
+        showInvitationError('No se pudo responder a la invitación. Es posible que haya cambiado o que el grupo esté completo.');
+      }
+    } finally {
+      if (uid === cloudUid && respondingToInvitation === attempt) {
+        respondingToInvitation = null;
+        refreshInvitationPage();
+      }
+    }
+  }
+
+  $('invitation-accept').addEventListener('click', () => respondToInvitation(true));
+  $('invitation-decline').addEventListener('click', () => respondToInvitation(false));
   $('group-member-list').addEventListener('click', (event) => {
     const button = event.target.closest('[data-remove-group-member]');
     if (!button) return;
@@ -3492,8 +3728,23 @@
     $('group-remove-confirm').hidden = true;
     $('group-invite-toggle').focus();
   });
-  $('group-remove-submit').addEventListener('click', (event) => {
-    changeGroupMember(memberToRemove, false, event.currentTarget);
+  $('group-remove-submit').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const email = memberToRemove;
+    const id = selectedGroupId;
+    const uid = cloudUid;
+    if (!email || !id || button.disabled) return;
+    button.disabled = true;
+    try {
+      await cloud.removeGroupMember(id, email);
+      if (uid !== cloudUid || id !== selectedGroupId) return;
+      memberToRemove = '';
+      $('group-remove-confirm').hidden = true;
+      $('group-invite-toggle').focus();
+      showGroupStatus(`Quitaste el acceso de ${email}.`);
+    } catch {
+      if (uid === cloudUid && id === selectedGroupId) showGroupStatus('No se pudo quitar el acceso al grupo.', true);
+    } finally { button.disabled = false; }
   });
   $('group-copy-plan').addEventListener('change', syncGroupCopyButton);
   $('group-copy-form').addEventListener('submit', async (event) => {

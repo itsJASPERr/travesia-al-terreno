@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
-import { arrayRemove, arrayUnion, collection, doc, getFirestore, onSnapshot, query, runTransaction, serverTimestamp, setDoc, updateDoc, where } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import { arrayRemove, arrayUnion, collection, doc, getFirestore, onSnapshot, query, runTransaction, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 
 export function connectFirebase(config) {
   const app = initializeApp(config);
@@ -8,6 +8,8 @@ export function connectFirebase(config) {
   const database = getFirestore(app);
   const google = new GoogleAuthProvider();
   const groups = collection(database, 'groups');
+  const invitations = collection(database, 'groupInvitations');
+  const invitationRef = ({ groupId, email }) => doc(invitations, `${groupId}:${email}`);
   const collectionFor = (uid, groupId) => groupId
     ? collection(database, 'groups', groupId, 'plans')
     : collection(database, 'users', uid, 'plans');
@@ -42,8 +44,28 @@ export function connectFirebase(config) {
       await setDoc(ref, group);
       return { ...group, id: ref.id };
     },
-    setGroupMember(groupId, email, add) {
-      return updateDoc(doc(groups, groupId), { memberEmails: add ? arrayUnion(email) : arrayRemove(email) });
+    removeGroupMember(groupId, email) {
+      return updateDoc(doc(groups, groupId), { memberEmails: arrayRemove(email) });
+    },
+    watchInvitations(field, value, onChange, onError) {
+      return onSnapshot(query(invitations, where(field, '==', value)), { includeMetadataChanges: true }, (snapshot) => {
+        if (!snapshot.metadata.hasPendingWrites) onChange(snapshot.docs.map((entry) => entry.data()));
+      }, onError);
+    },
+    async createInvitation(group, email) {
+      const invite = { groupId: group.id, groupName: group.name, ownerUid: group.ownerUid, email, attempt: crypto.randomUUID(),
+        status: 'pending', createdAt: serverTimestamp() };
+      await setDoc(invitationRef(invite), invite);
+      return invite;
+    },
+    revokeInvitation(invite) {
+      return updateDoc(invitationRef(invite), { attempt: invite.attempt, status: 'revoked' });
+    },
+    respondToInvitation(invite, accept) {
+      const batch = writeBatch(database);
+      batch.update(invitationRef(invite), { attempt: invite.attempt, status: accept ? 'accepted' : 'declined' });
+      if (accept) batch.update(doc(groups, invite.groupId), { memberEmails: arrayUnion(invite.email) });
+      return batch.commit();
     },
     watchPlans(uid, onChange, onError, groupId) {
       return onSnapshot(collectionFor(uid, groupId), { includeMetadataChanges: true }, (snapshot) => {

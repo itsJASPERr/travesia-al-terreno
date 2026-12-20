@@ -338,6 +338,7 @@
   .plan-save-row .button { min-height: 42px; }
   #save-named-plan { width: 42px; padding-inline: 0; }
   .groups-view { padding-block: 24px; }
+  .groups-view.group-detail-page { padding-top: 0; min-height: calc(100dvh - 54px); background: color-mix(in srgb, var(--group-color) 9%, var(--paper)); }
   .workspace-list, .group-plan-list, .group-member-list { display: grid; gap: 7px; list-style: none; padding: 0; margin: 0; }
   .workspace-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-top: 14px; }
   .private-directory-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; }
@@ -366,37 +367,62 @@
   .group-back { margin-bottom: 8px; }
   .group-back .icon { transform: rotate(180deg); }
   .group-card-name, .group-plan-detail strong, .group-member-detail strong { display: block; overflow-wrap: anywhere; }
-  .group-content { min-width: 0; padding: 24px; border: 1px solid var(--line); border-radius: var(--radius); }
-  .group-hero {
-    display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    position: relative; isolation: isolate; overflow: hidden; padding: 23px;
-    border-radius: 16px; background: var(--pine); color: #fcf9eb;
+  .group-cover { position: relative; isolation: isolate; background: var(--group-color, var(--pine)); color: #fcf9eb; }
+  .group-cover::before, .group-cover::after {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
   }
-  .group-hero::after {
-    content: ""; position: absolute; z-index: -1; width: 310px; height: 250px; right: -65px; top: -145px;
-    border: 1px solid #fcf9eb30; border-radius: 32%; transform: rotate(-27deg);
-    box-shadow: 0 0 0 20px #fcf9eb14, 0 0 0 42px #fcf9eb09; pointer-events: none;
+  .group-cover::before {
+    background-image: var(--group-pattern); background-position: right top; background-size: 88px 76px;
+    mask-image: linear-gradient(105deg, transparent 20%, #000 88%); opacity: .17;
   }
+  .group-cover::after {
+    background: radial-gradient(ellipse 75% 158% at 104% -17%, transparent 58%, #fcf9eb24 58.5%, #fcf9eb0f 59% 69%, #fcf9eb08 69% 80%, transparent 80%);
+  }
+  .group-card.group-cover { min-height: 166px; border: 1px solid transparent; padding: 15px; }
+  .group-card.group-cover:hover { border-color: #fcf9eb90; }
+  .group-cover .group-card-name { font: 400 1.43rem/1.1 Georgia, "Times New Roman", serif; letter-spacing: -.025em; }
+  .group-cover .group-card-open { color: inherit; }
+  .group-cover .group-card-open:focus-visible::after { outline-color: var(--group-color); }
+  .group-cover-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 8px; font-size: .8rem; }
+  .group-content { min-width: 0; }
+  .group-hero-inner { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-block: 7px 19px; }
   .group-hero h1, .group-gate h1 { font-size: clamp(2.1rem, 4.4vw, 2.85rem); overflow-wrap: anywhere; }
   #private-directory-title:focus, #group-title:focus, #groups-sign-in-title:focus { outline: none; }
   .group-hero .group-back { min-height: 32px; margin-bottom: 3px; color: #e1ebdc; }
   .group-hero .group-back:focus-visible { outline-color: #e1ebdc; }
-  .group-hero-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 9px; font-size: .83rem; }
-  .group-hero .button { background: #faf8ec; color: var(--pine); }
+  .group-cover .button { background: #faf8ec; color: var(--group-color); border-color: #faf8ec; }
+  .group-cover .button:hover { background: #fff; }
+  .group-cover .button:focus-visible { outline-color: #e1ebdc; }
   .group-avatars { display: flex; align-items: center; padding-left: 3px; }
   .group-avatar, .group-item-icon {
     width: 33px; height: 33px; display: grid; place-items: center; flex: none; border-radius: 50%;
     background: var(--pale); color: var(--pine); font-size: .73rem; font-weight: 720;
   }
   .group-item-icon { border-radius: 9px; }
-  .group-avatars .group-avatar { width: 25px; height: 25px; margin-left: -3px; border: 1px solid var(--pine); font-size: .65rem; }
+  .group-avatars .group-avatar { width: 25px; height: 25px; margin-left: -3px; border: 1px solid var(--group-color); font-size: .65rem; }
   .group-avatars .group-avatar:nth-child(2), .group-member-list li:nth-child(2) .group-avatar { background: #f2e2cf; }
+  .group-avatars .group-avatar:nth-child(3) { background: #e8e4f1; }
   .group-section-nav { display: flex; gap: 7px; margin: 13px 0; border-bottom: 1px solid var(--line); }
   .group-section-nav button {
     display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 6px 10px;
     border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-weight: 650;
   }
   .group-section-nav button[aria-pressed="true"] { color: var(--pine); border-color: var(--green); }
+  .group-detail-page .group-section-nav button[aria-pressed="true"] { color: var(--group-color); border-color: var(--group-color); }
+  .group-detail-page .group-plan-tools .primary { background: var(--group-color); border-color: var(--group-color); }
+  @media (prefers-reduced-motion: no-preference) {
+    .group-hero { view-transition-name: group-cover; }
+    ::view-transition-old(root) { animation: none; opacity: 0; }
+    ::view-transition-new(root) { animation: none; }
+    ::view-transition-group(group-cover) { animation-duration: 240ms; animation-timing-function: ease-out; }
+    @supports not (view-transition-name: group-cover) {
+      .group-hero { animation: expand-group-cover 240ms ease-out; }
+      @keyframes expand-group-cover {
+        from { clip-path: inset(0 5% round 12px); }
+        to { clip-path: inset(0); }
+      }
+    }
+  }
   .group-plan-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
   .group-plan-list li, .group-member-list li {
     display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0;
@@ -438,7 +464,7 @@
     max-width: 440px; margin: 30px auto; padding: 23px; background: var(--card);
     border: 1px solid var(--line); border-radius: var(--radius);
   }
-  #group-status { margin: 8px 0; }
+  #group-status { margin-block: 8px; }
   #group-status:empty { display: none; }
   .saved-plan-title {
     display: block; flex: 1; align-self: stretch; min-width: 0; max-width: 100%; padding: 5px 0; border: 0;
@@ -483,8 +509,7 @@
     .party-detail { min-height: 28px; }
     .topbar[data-section="groups"] .brand-name { display: inline; }
     .groups-view { padding-block: 12px; }
-    .group-content { padding: 14px; }
-    .group-hero { padding: 16px; }
+    .group-hero-inner { padding-block: 4px 14px; }
   }
   @media (max-width: 435px) {
     .wrap { width: calc(100% - 26px); }
@@ -729,8 +754,8 @@
   </div>
   </div>
 </main>
-<main class="wrap groups-view" id="groups-view" hidden>
-  <section class="group-gate" id="invitation-view" aria-labelledby="invitation-title" hidden>
+<main class="groups-view" id="groups-view" hidden>
+  <section class="wrap group-gate" id="invitation-view" aria-labelledby="invitation-title" hidden>
     <h1 id="invitation-title" tabindex="-1">Invitación a un grupo</h1>
     <p class="help action-feedback" id="invitation-status" role="status"></p>
     <div class="invitation-actions">
@@ -743,7 +768,7 @@
     <p class="help error" id="invitation-error" role="status" hidden></p>
     <a class="group-back" href="#grupos">Volver a Inicio</a>
   </section>
-  <section id="private-directory" aria-labelledby="private-directory-title">
+  <section class="wrap" id="private-directory" aria-labelledby="private-directory-title">
     <div class="private-directory-head">
       <h1 id="private-directory-title" tabindex="-1">Mis planes personales</h1>
       <button class="button primary" type="button" id="private-new-plan" disabled>Nuevo plan</button>
@@ -751,7 +776,7 @@
     <p class="help" id="private-plans-message" role="status"></p>
     <ul class="workspace-list" id="private-plan-list"></ul>
   </section>
-  <section class="group-gate" id="group-gate" aria-labelledby="groups-sign-in-title" hidden>
+  <section class="wrap group-gate" id="group-gate" aria-labelledby="groups-sign-in-title" hidden>
     <h1 id="groups-sign-in-title" tabindex="-1">Abrir grupo</h1>
     <p class="help">Ingresá con Google para abrir este grupo.</p>
     <button class="button primary" type="button" id="group-sign-in" disabled>Ingresar con Google</button>
@@ -759,36 +784,40 @@
     <p class="help" id="group-sign-in-status" role="status"></p>
     <a class="group-back" href="#grupos">Volver a Inicio</a>
   </section>
-  <p class="help" id="group-status" role="status"></p>
+  <p class="wrap help" id="group-status" role="status"></p>
   <div id="group-workspace" hidden>
-    <a class="group-back" id="group-unavailable-back" href="#grupos" hidden>Tus grupos</a>
-    <form class="group-inline-form" id="group-create-form" hidden>
-      <label class="field-label" for="group-name">Nombre del grupo</label>
-      <div class="group-inline-actions">
-        <input class="field" id="group-name" maxlength="80" required>
-        <button class="button primary" id="group-create-submit" type="submit">Crear</button>
-        <button class="icon-button" type="button" id="group-create-cancel" aria-label="Cancelar creación del grupo"></button>
-      </div>
-    </form>
-    <section class="group-directory" id="group-directory" aria-labelledby="group-directory-title">
+    <div class="wrap">
+      <a class="group-back" id="group-unavailable-back" href="#grupos" hidden>Tus grupos</a>
+      <form class="group-inline-form" id="group-create-form" hidden>
+        <label class="field-label" for="group-name">Nombre del grupo</label>
+        <div class="group-inline-actions">
+          <input class="field" id="group-name" maxlength="80" required>
+          <button class="button primary" id="group-create-submit" type="submit">Crear</button>
+          <button class="icon-button" type="button" id="group-create-cancel" aria-label="Cancelar creación del grupo"></button>
+        </div>
+      </form>
+    </div>
+    <section class="wrap group-directory" id="group-directory" aria-labelledby="group-directory-title">
       <h2 id="group-directory-title">Tus grupos</h2>
       <p class="help" id="group-empty-message" role="status">Cargando tus grupos…</p>
       <ul class="workspace-list" id="group-directory-list"></ul>
     </section>
-    <p class="help" id="group-detail-message" role="status" hidden></p>
+    <p class="wrap help" id="group-detail-message" role="status" hidden></p>
     <section class="group-content" id="group-detail" aria-labelledby="group-title" hidden>
-      <div class="group-hero">
-        <div>
-          <a class="group-back" id="group-back" href="#grupos">Tus grupos</a>
-          <h1 id="group-title" tabindex="-1"></h1>
-          <div class="group-hero-meta">
-            <span class="group-avatars" id="group-avatars" aria-hidden="true"></span>
-            <span id="group-meta"></span>
+      <div class="group-cover group-hero">
+        <div class="wrap group-hero-inner">
+          <div>
+            <a class="group-back" id="group-back" href="#grupos">Tus grupos</a>
+            <h1 id="group-title" tabindex="-1"></h1>
+            <div class="group-cover-meta">
+              <span class="group-avatars" id="group-avatars" aria-hidden="true"></span>
+              <span id="group-meta"></span>
+            </div>
           </div>
+          <button class="button" type="button" id="group-invite-toggle" aria-haspopup="dialog" aria-controls="group-invite-dialog" hidden>Invitar</button>
         </div>
-        <button class="button" type="button" id="group-invite-toggle" aria-haspopup="dialog" aria-controls="group-invite-dialog" hidden>Invitar</button>
       </div>
-      <div>
+      <div class="wrap">
         <div class="group-section-nav" role="group" aria-label="Contenido del grupo">
           <button type="button" id="group-plans-tab" aria-pressed="true" aria-controls="group-plans-panel">Planes</button>
           <button type="button" id="group-members-tab" aria-pressed="false" aria-controls="group-members-panel">Miembros</button>
@@ -948,6 +977,7 @@
   const savedPlanPrefix = `${storageKey}.saved.`;
   const pinnedPlanPrefix = `${storageKey}.pinned.`;
   const colors = ['#1266ad', '#c25313', '#00846b', '#863dae', '#a72e65', '#806100', '#147b99', '#a13c30'];
+  const groupPalette = ['#244638', '#344b67', '#614036', '#584164', '#465134', '#1f5056', '#643948', '#4a426c', '#5f492e', '#384550'];
   const numberFormat = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const percentFormat = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
   const timeFormat = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
@@ -995,6 +1025,12 @@
     unlocked: '<rect x="6" y="10" width="12" height="10" rx="2"/><path d="M9 10V7a3 3 0 0 1 6 0"/>'
   };
   const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${paths[name]}</svg>`;
+  const groupPattern = `<svg xmlns="http://www.w3.org/2000/svg" width="88" height="76" viewBox="0 0 88 76">
+    <g fill="none" stroke="#fcf9eb" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+      <g transform="translate(9 7) scale(1.14)">${paths.people}</g>
+      <g transform="translate(53 45) scale(1.14)">${paths.people}</g>
+    </g></svg>`;
+  $('groups-view').style.setProperty('--group-pattern', `url("data:image/svg+xml,${encodeURIComponent(groupPattern)}")`);
 
   function preset(kind) {
     const parties = ['Lucía', 'Martín', 'Sofía'].map((name, index) => ({ id: index + 1, name, weight: 100 }));
@@ -1948,6 +1984,23 @@
     return email ? email.slice(0, 2).toLocaleUpperCase('es-AR') : 'A';
   }
 
+  function groupAvatarMarkup(group) {
+    const emails = [group.ownerUid === cloudUid ? cloudEmail : '', ...[...group.memberEmails].sort()];
+    return emails.slice(0, 3).map((email) => `<span class="group-avatar">${safe(groupMemberInitials(email))}</span>`).join('');
+  }
+
+  function groupColors(entries) {
+    const available = new Set(groupPalette);
+    return new Map([...entries].sort((a, b) => a.id.localeCompare(b.id)).map(({ id }, index) => {
+      const hash = Array.from(id).reduce((value, letter) => (Math.imul(value, 31) + letter.charCodeAt(0)) >>> 0, 0);
+      const offset = hash % groupPalette.length;
+      const choices = groupPalette.slice(offset).concat(groupPalette.slice(0, offset));
+      const color = choices.find((entry) => available.has(entry)) ?? `hsl(${(index * 137.508) % 360} 38% 24%)`;
+      available.delete(color);
+      return [id, color];
+    }));
+  }
+
   function setGroupForm(name, open) {
     $('group-' + name + '-form').hidden = !open;
     $('group-' + name + '-toggle').setAttribute('aria-expanded', String(open));
@@ -2001,9 +2054,6 @@
     }
     const members = [{ name: owner ? cloudEmail : 'Administración del grupo', email: owner ? cloudEmail : '', status: 'owner', active: true },
       ...[...people.values()].sort((a, b) => a.name.localeCompare(b.name, 'es-AR'))];
-    $('group-avatars').innerHTML = members.filter(({ active }) => active).slice(0, 3).map(({ email }) =>
-      `<span class="group-avatar">${safe(groupMemberInitials(email))}</span>`).join('');
-
     const list = $('group-member-list');
     const focus = list.contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') : null;
     list.innerHTML = members.map(({ name, email, status, attempt, active }) => {
@@ -2140,7 +2190,7 @@
     if (focused) Array.from(list.querySelectorAll('a')).find((link) => link.hash === focused)?.focus({ preventScroll: true });
   }
 
-  function refreshGroupDirectory(sorted) {
+  function refreshGroupDirectory(sorted, themes) {
     const list = $('group-directory-list');
     const focused = list.contains(document.activeElement) ? document.activeElement.dataset : {};
     list.innerHTML = sorted.map((entry) => {
@@ -2148,10 +2198,12 @@
       const name = safe(entry.name);
       const owner = entry.ownerUid === cloudUid;
       const link = safe(routeHash({ page: 'grupos', group: entry.id }));
-      return `<li class="group-card">
-        <div class="group-card-info"><span class="group-item-icon">${icon('people')}</span>
-          <div><strong class="group-card-name">${name}</strong>
-            <p class="help">${groupMemberCount(entry)} · ${owner ? 'Administrás este grupo' : 'Sos miembro'}</p></div>
+      return `<li class="group-card group-cover" style="--group-color:${themes.get(entry.id)}">
+        <div><strong class="group-card-name">${name}</strong>
+          <div class="group-cover-meta">
+            <span class="group-avatars" aria-hidden="true">${groupAvatarMarkup(entry)}</span>
+            <span>${groupMemberCount(entry)} · ${owner ? 'Administrás este grupo' : 'Sos miembro'}</span>
+          </div>
         </div>
         <div class="group-card-actions">
           <a class="group-card-open" href="${link}" data-select-group="${id}" aria-label="Abrir grupo ${name}">Abrir grupo${icon('next')}</a>
@@ -2178,6 +2230,10 @@
     syncLinkedOpenInvitation();
     $('group-create-toggle').hidden = !showingGroups || !cloudUid || Boolean(invitation);
     if (!showingGroups) return;
+    const group = cloudUid && !invitation ? sorted.find(({ id }) => id === requestedGroup) : null;
+    const page = $('groups-view');
+    page.classList.toggle('group-detail-page', Boolean(group));
+    if (!group) page.style.removeProperty('--group-color');
     $('invitation-view').hidden = !invitation;
     $('private-directory').hidden = Boolean(requestedGroup || invitation);
     $('group-status').hidden = Boolean(invitation || (requestedGroup && !cloudUid));
@@ -2191,7 +2247,6 @@
     refreshPrivatePlans();
     if (!cloudUid) return;
 
-    const group = sorted.find(({ id }) => id === requestedGroup);
     selectedGroupId = group?.id ?? null;
     $('group-directory').hidden = Boolean(requestedGroup);
     $('group-unavailable-back').hidden = !requestedGroup || Boolean(group);
@@ -2199,11 +2254,14 @@
     const detailMessage = $('group-detail-message');
     detailMessage.hidden = !requestedGroup || Boolean(group);
     setText(detailMessage, groupsProblem || (groupsLoaded ? 'No tenés acceso a este grupo.' : 'Cargando el grupo…'));
-    if (!requestedGroup) refreshGroupDirectory(sorted);
+    const themes = groupColors(sorted);
+    if (!requestedGroup) refreshGroupDirectory(sorted, themes);
     if (group) {
       const owner = group.ownerUid === cloudUid;
+      page.style.setProperty('--group-color', themes.get(group.id));
       setText($('group-title'), group.name);
       setText($('group-meta'), groupMemberCount(group) + (owner ? ' · Administrás este grupo' : ' · Sos miembro'));
+      $('group-avatars').innerHTML = groupAvatarMarkup(group);
       $('group-invite-toggle').hidden = !owner;
       refreshGroupMembers();
       refreshGroupCopyOptions();
@@ -3581,7 +3639,22 @@
   window.addEventListener('popstate', renderNavigation);
   $('group-directory-list').addEventListener('click', (event) => {
     const button = event.target.closest('[data-invite-group]');
-    if (button) openGroupInvite(button.dataset.inviteGroup);
+    if (button) {
+      openGroupInvite(button.dataset.inviteGroup);
+      return;
+    }
+    const link = event.target.closest('[data-select-group]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+      || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    event.preventDefault();
+    const card = link.closest('.group-cover');
+    card.style.viewTransitionName = 'group-cover';
+    const transition = document.startViewTransition(() => {
+      writeRoute({ page: 'grupos', group: link.dataset.selectGroup });
+      renderNavigation();
+    });
+    const cleanup = () => card.style.removeProperty('view-transition-name');
+    transition.finished.then(cleanup, cleanup);
   });
   for (const id of ['nav-planner', 'nav-groups']) {
     $(id).addEventListener('click', () => $('navigation-menu').close());

@@ -39,7 +39,7 @@
   .site-header { position: sticky; top: 0; z-index: 3; background: var(--paper); border-bottom: 1px solid #e3e4da; }
   .topbar { min-height: 53px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 7px 12px; padding-block: 5px; }
   .topbar[data-section="groups"] { grid-template-columns: minmax(0, 1fr) auto; }
-  .brand { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: .87rem; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: .87rem; text-decoration: none; }
   .brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--pine); color: #e9efce; }
   .header-plan { display: flex; align-items: center; gap: 6px; min-width: 0; padding-left: 13px; border-left: 1px solid #dbded2; }
   .header-label { color: var(--muted); font-size: .73rem; white-space: nowrap; }
@@ -572,7 +572,7 @@
 <body>
 <header class="site-header" id="site-header" data-section="planner">
   <div class="wrap topbar" id="topbar">
-    <div class="brand" aria-label="Travesía al Terreno"><span class="brand-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5-9-5Z M3 13l9 5 9-5 M3 17l9 5 9-5"/></svg></span><span class="brand-name">Travesía al Terreno</span></div>
+    <a class="brand" href="#grupos" aria-label="Travesía al Terreno, inicio"><span class="brand-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5-9-5Z M3 13l9 5 9-5 M3 17l9 5 9-5"/></svg></span><span class="brand-name">Travesía al Terreno</span></a>
     <div class="header-plan" id="header-plan" role="group" aria-label="Plan actual">
       <span class="header-label" aria-hidden="true">Plan actual</span>
       <div class="header-plan-context">

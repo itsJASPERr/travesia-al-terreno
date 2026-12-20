@@ -673,7 +673,6 @@
       </div>
     </div>
     <div class="action-menu" id="planner-actions">
-      <button type="button" id="save-current-plan">Guardar plan</button>
       <button type="button" id="new-plan">Nuevo plan</button>
       <button type="button" id="planner-pin-plan"></button>
       <button type="button" id="planner-copy-plan">Guardar una copia</button>
@@ -983,14 +982,14 @@
 <dialog id="save-plan-dialog" aria-labelledby="save-plan-title">
   <div class="pad">
     <div class="dialog-head">
-      <h2 id="save-plan-title">Guardar plan</h2>
+      <h2 id="save-plan-title">Nombrar borrador</h2>
       <button class="icon-button" type="button" id="close-save-plan" aria-label="Cerrar"></button>
     </div>
     <form id="plan-save-form" class="plan-save-form">
       <label class="field-label" for="plan-name">Nombre del plan</label>
       <div class="plan-save-row">
         <input class="field" id="plan-name" maxlength="80" autocomplete="off" autofocus required>
-        <button class="button primary plan-action-icon" id="save-named-plan" type="submit" aria-label="Guardar plan" data-tooltip="Guardar plan"></button>
+        <button class="button primary plan-action-icon" id="save-named-plan" type="submit" aria-label="Crear plan" data-tooltip="Crear plan"></button>
       </div>
       <p class="help error" id="save-plan-error" role="status" hidden></p>
     </form>
@@ -1160,9 +1159,9 @@
     const saved = namedPlans?.find(({ key }) => key === currentKey);
     const currentName = $('current-plan-name');
     setText(currentName, plan.savedName || 'Sin nombre');
-    currentName.disabled = !currentKey;
-    currentName.title = currentKey ? `Editar nombre de «${currentName.textContent}»` : currentName.textContent;
-    currentName.setAttribute('aria-label', currentName.title);
+    currentName.disabled = !currentKey && !namedPlans;
+    currentName.title = currentKey ? `Editar nombre de «${currentName.textContent}»` : 'Nombrar borrador';
+    currentName.setAttribute('aria-label', currentKey ? currentName.title : `${currentName.textContent}. ${currentName.title}`);
     const currentGroup = $('current-plan-group');
     const group = groups.find((entry) => entry.id === groupId);
     currentGroup.hidden = !group;
@@ -1237,12 +1236,10 @@
     const name = $('plan-name').value.trim();
     const button = $('save-named-plan');
     button.disabled = !name || !namedPlans || writingPlan;
-    const alreadySaved = plansWithName(name).length > 0;
-    const label = savingCopy ? 'Guardar copia' : alreadySaved ? 'Actualizar plan' : 'Guardar plan';
+    const label = savingCopy ? 'Guardar copia' : 'Crear plan';
     button.setAttribute('aria-label', label);
     button.dataset.tooltip = label;
     $('new-plan').disabled = !namedPlans || writingPlan;
-    $('save-current-plan').disabled = !namedPlans || writingPlan;
     $('planner-copy-plan').disabled = !namedPlans || writingPlan;
     const groupRecords = selectedGroupId ? plansForGroup(selectedGroupId) : cloudSessionKnown && privatePlans();
     $('group-new-plan').disabled = !groupRecords || writingPlan;
@@ -1581,7 +1578,7 @@
     savePlan();
   }
 
-  async function writeNamedPlan(name, automatic = false, copy = false) {
+  async function writeNamedPlan(name, automatic = false, asNew = false) {
     if (writingPlan) return false;
     const uid = cloudUid;
     const targetGroup = groupId;
@@ -1591,12 +1588,8 @@
       renderPlanHeader();
       return false;
     }
-    const samePlan = !copy && activePlanKey && normalizedPlanName(plan.savedName) === normalizedPlanName(name);
-    const matches = samePlan ? namedPlans.filter(({ key }) => key === activePlanKey) : plansWithName(name);
-    if (copy && matches.length) {
-      namedSaveProblem = 'Ya existe un plan con ese nombre. Elegí otro para la copia.';
-      return false;
-    }
+    const samePlan = !asNew && activePlanKey && normalizedPlanName(plan.savedName) === normalizedPlanName(name);
+    const matches = asNew ? [] : samePlan ? namedPlans.filter(({ key }) => key === activePlanKey) : plansWithName(name);
     if (matches.length > 1) {
       namedSaveProblem = 'Hay más de un plan con ese nombre. Elegí otro nombre o cargá el plan que querés guardar.';
       renderPlanHeader();
@@ -1659,7 +1652,11 @@
   }
 
   function openPlanNameEditor() {
-    if (!activePlanKey || writingPlan) return;
+    if (writingPlan) return;
+    if (!activePlanKey) {
+      openSavePlanDialog();
+      return;
+    }
     nameEdit = { key: activePlanKey, version: draftRevision };
     const input = $('rename-plan-name');
     input.value = plan.savedName;
@@ -2596,6 +2593,7 @@
       window.scrollTo(0, 0);
     }
     if ($('navigation-menu').open) $('navigation-menu').close();
+    if ($('save-plan-dialog').open) $('save-plan-dialog').close();
     $('account-menu').open = false;
     if (groupsPage) {
       if (pendingEditorRoute?.foreground) pendingEditorRoute = null;
@@ -3610,7 +3608,6 @@
   $('planner-space-label').insertAdjacentHTML('afterbegin', icon('people'));
   $('planner-plans-label').insertAdjacentHTML('afterbegin', icon('file'));
   $('new-plan').insertAdjacentHTML('afterbegin', icon('plus'));
-  $('save-current-plan').insertAdjacentHTML('afterbegin', icon('save'));
   $('save-named-plan').innerHTML = icon('save');
   $('rename-plan-submit').innerHTML = icon('save');
   $('rename-plan-cancel').innerHTML = icon('close');
@@ -3625,7 +3622,7 @@
   function openSavePlanDialog(copy = false) {
     if (!namedPlans || writingPlan) return;
     savingCopy = copy;
-    const label = copy ? 'Guardar una copia' : 'Guardar plan';
+    const label = copy ? 'Guardar una copia' : 'Nombrar borrador';
     const copyName = copy ? plan.savedName.slice(0, 72) + ' (copia)' : '';
     $('plan-name').value = copyName && !plansWithName(copyName).length ? copyName : generatePlanName(namedPlans);
     setText($('save-plan-title'), label);
@@ -4197,12 +4194,6 @@
       exportBrowserPlans();
     });
   }
-  $('save-current-plan').addEventListener('click', async () => {
-    closeDrawerForPlanAction();
-    const name = plan.savedName;
-    if (!name) openSavePlanDialog();
-    else if (await writeNamedPlan(name)) showHeaderPlanNotice(`Guardaste «${name}».`);
-  });
   window.addEventListener('resize', revealSelectedPlannerTabs);
   $('close-save-plan').addEventListener('click', () => $('save-plan-dialog').close());
   $('delete-plan-form').addEventListener('submit', deleteNamedPlan);
@@ -4220,10 +4211,14 @@
   $('plan-save-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const name = $('plan-name').value.trim();
-    if (!name || !namedPlans) return;
+    if (!name || !namedPlans || writingPlan) return;
+    if (plansWithName(name).length) {
+      showSavePlanError('Ya existe un plan con ese nombre. Elegí otro.');
+      return;
+    }
     const uid = cloudUid;
     const id = groupId;
-    const saved = await writeNamedPlan(name, false, savingCopy);
+    const saved = await writeNamedPlan(name, false, true);
     if (uid !== cloudUid || id !== groupId) return;
     if (saved) {
       $('save-plan-dialog').close();

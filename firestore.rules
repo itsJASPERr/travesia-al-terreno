@@ -39,13 +39,51 @@ service cloud.firestore {
       return /databases/$(database)/documents/groups/$(groupId);
     }
 
+    function openSharingPath(groupId) {
+      return /databases/$(database)/documents/groupOpenSharing/$(groupId);
+    }
+
+    function openInvitationPath(token) {
+      return /databases/$(database)/documents/groupOpenInvitations/$(token);
+    }
+
+    function validInviteToken(token) {
+      return token is string && token.matches('^[a-f0-9-]{36}$');
+    }
+
+    function activeOpenInvitation(groupId, token) {
+      return validInviteToken(token) && get(openSharingPath(groupId)).data.token == token
+        && get(openInvitationPath(token)).data.groupId == groupId;
+    }
+
     function acceptingInvitation(groupId) {
       let email = request.auth.token.email.lower();
       let inviteId = groupId + ':' + email;
       let invitation = /databases/$(database)/documents/groupInvitations/$(inviteId);
+      let after = getAfter(invitation).data;
       return !(email in resource.data.memberEmails)
         && request.resource.data.memberEmails == resource.data.memberEmails.concat([email])
-        && get(invitation).data.status == 'pending' && getAfter(invitation).data.status == 'accepted';
+        && after.status == 'accepted' && (
+          (exists(invitation) && get(invitation).data.status == 'pending')
+          || (after.createdAt == request.time && activeOpenInvitation(groupId, after.get('openToken', null)))
+        );
+    }
+
+    match /groupOpenSharing/{groupId} {
+      allow get: if isOwner(get(groupPath(groupId)).data.ownerUid);
+      allow create: if isOwner(get(groupPath(groupId)).data.ownerUid)
+        && request.resource.data.keys().hasOnly(['token']) && validInviteToken(request.resource.data.token)
+        && getAfter(openInvitationPath(request.resource.data.token)).data.groupId == groupId;
+      allow delete: if isOwner(get(groupPath(groupId)).data.ownerUid) && !existsAfter(openInvitationPath(resource.data.token));
+    }
+
+    match /groupOpenInvitations/{token} {
+      allow get: if verifiedEmail() && get(openSharingPath(resource.data.groupId)).data.token == token;
+      allow create: if validInviteToken(token) && request.resource.data.keys().hasOnly(['groupId', 'groupName', 'ownerUid'])
+        && isOwner(request.resource.data.ownerUid) && request.resource.data.ownerUid == get(groupPath(request.resource.data.groupId)).data.ownerUid
+        && request.resource.data.groupName == get(groupPath(request.resource.data.groupId)).data.name
+        && getAfter(openSharingPath(request.resource.data.groupId)).data.token == token;
+      allow delete: if isOwner(get(groupPath(resource.data.groupId)).data.ownerUid) && !existsAfter(openSharingPath(resource.data.groupId));
     }
 
     function validGroup() {
@@ -92,18 +130,33 @@ service cloud.firestore {
         return verifiedEmail() && invite.email == request.auth.token.email.lower();
       }
 
-      function newInvitation() {
-        let next = request.resource.data;
-        let fields = ['groupId', 'groupName', 'ownerUid', 'email', 'attempt', 'status', 'createdAt'];
-        let group = get(groupPath(next.groupId)).data;
-        return verifiedEmail() && isOwner(group.ownerUid) && next.ownerUid == group.ownerUid && next.groupName == group.name
+      function validInvitation(next, group, fields) {
+        return next.ownerUid == group.ownerUid && next.groupName == group.name
           && next.keys().hasAll(fields) && next.keys().hasOnly(fields)
           && next.groupId is string && next.email is string && next.email.size() <= 254
           && next.email == next.email.lower() && next.email.matches('^[^/@:\\s]+@[^/@:\\s]+$')
           && inviteId == next.groupId + ':' + next.email
-          && next.email != request.auth.token.email.lower() && !(next.email in group.memberEmails)
-          && next.attempt is string && next.attempt.matches('^[a-f0-9-]{36}$')
-          && next.status == 'pending' && next.createdAt == request.time;
+          && !(next.email in group.memberEmails) && validInviteToken(next.attempt) && next.createdAt == request.time;
+      }
+
+      function invitationFields() {
+        return ['groupId', 'groupName', 'ownerUid', 'email', 'attempt', 'status', 'createdAt'];
+      }
+
+      function newInvitation() {
+        let next = request.resource.data;
+        let group = get(groupPath(next.groupId)).data;
+        return verifiedEmail() && isOwner(group.ownerUid) && next.email != request.auth.token.email.lower()
+          && next.status == 'pending' && validInvitation(next, group, invitationFields());
+      }
+
+      function acceptingOpenInvitation() {
+        let next = request.resource.data;
+        let group = get(groupPath(next.groupId)).data;
+        return isRecipient(next) && !isOwner(group.ownerUid) && next.status == 'accepted'
+          && validInvitation(next, group, invitationFields().concat(['openToken']))
+          && activeOpenInvitation(next.groupId, next.openToken)
+          && next.email in getAfter(groupPath(next.groupId)).data.memberEmails;
       }
 
       function validResponse() {
@@ -115,10 +168,11 @@ service cloud.firestore {
       }
 
       allow read: if isOwner(resource.data.ownerUid) || isRecipient(resource.data);
-      allow create: if newInvitation();
+      allow create: if newInvitation() || acceptingOpenInvitation();
       allow update: if (resource.data.status == 'pending'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && validResponse())
-        || (resource.data.status != 'pending' && request.resource.data.attempt != resource.data.attempt && newInvitation());
+        || (resource.data.status != 'pending' && request.resource.data.attempt != resource.data.attempt && newInvitation())
+        || (request.resource.data.attempt == resource.data.attempt && acceptingOpenInvitation());
     }
   }
 }

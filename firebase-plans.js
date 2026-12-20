@@ -10,6 +10,8 @@ export function connectFirebase(config) {
   const groups = collection(database, 'groups');
   const invitations = collection(database, 'groupInvitations');
   const invitationRef = ({ groupId, email }) => doc(invitations, `${groupId}:${email}`);
+  const openSharingRef = (groupId) => doc(database, 'groupOpenSharing', groupId);
+  const openInvitationRef = (token) => doc(database, 'groupOpenInvitations', token);
   const collectionFor = (uid, groupId) => groupId
     ? collection(database, 'groups', groupId, 'plans')
     : collection(database, 'users', uid, 'plans');
@@ -65,6 +67,46 @@ export function connectFirebase(config) {
       const batch = writeBatch(database);
       batch.update(invitationRef(invite), { attempt: invite.attempt, status: accept ? 'accepted' : 'declined' });
       if (accept) batch.update(doc(groups, invite.groupId), { memberEmails: arrayUnion(invite.email) });
+      return batch.commit();
+    },
+    watchOpenSharing(groupId, onChange, onError) {
+      return onSnapshot(openSharingRef(groupId), { includeMetadataChanges: true }, (snapshot) => {
+        if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) onChange(snapshot.data()?.token ?? null);
+      }, onError);
+    },
+    createOpenInvitation(group) {
+      const ref = openSharingRef(group.id);
+      return runTransaction(database, async (transaction) => {
+        const existing = await transaction.get(ref);
+        if (existing.exists()) return existing.data().token;
+        const token = crypto.randomUUID();
+        transaction.set(openInvitationRef(token), { groupId: group.id, groupName: group.name, ownerUid: group.ownerUid });
+        transaction.set(ref, { token });
+        return token;
+      });
+    },
+    revokeOpenInvitation(groupId, token) {
+      const ref = openSharingRef(groupId);
+      return runTransaction(database, async (transaction) => {
+        const current = await transaction.get(ref);
+        if (!current.exists()) return true;
+        if (current.data().token !== token) return false;
+        transaction.delete(openInvitationRef(token));
+        transaction.delete(ref);
+        return true;
+      });
+    },
+    watchOpenInvitation(token, onChange, onError) {
+      return onSnapshot(openInvitationRef(token), { includeMetadataChanges: true }, (snapshot) => {
+        if (!snapshot.metadata.fromCache) onChange(snapshot.exists() ? { ...snapshot.data(), token } : null);
+      }, onError);
+    },
+    acceptOpenInvitation({ groupId, groupName, ownerUid, token }, email, previous) {
+      const invite = { groupId, groupName, ownerUid, email, attempt: previous?.attempt ?? crypto.randomUUID(),
+        status: 'accepted', createdAt: serverTimestamp(), openToken: token };
+      const batch = writeBatch(database);
+      batch.set(invitationRef(invite), invite);
+      batch.update(doc(groups, groupId), { memberEmails: arrayUnion(email) });
       return batch.commit();
     },
     watchPlans(uid, onChange, onError, groupId) {

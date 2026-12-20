@@ -430,7 +430,9 @@
   .invitation-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .invitation-actions a.button { text-decoration: none; }
   #invitation-title:focus { outline: none; }
-  #group-invite-share .field { width: 100%; }
+  #group-invite-share .field, #group-open-link { width: 100%; }
+  .group-open-sharing { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .group-open-sharing h3 { margin: 0; font-size: .9rem; }
   .group-gate {
     max-width: 440px; margin: 30px auto; padding: 23px; background: var(--card);
     border: 1px solid var(--line); border-radius: var(--radius);
@@ -838,6 +840,22 @@
       <p class="help">La persona tiene que aceptar con esta cuenta de Google para entrar al grupo.</p>
       <p class="help error" id="group-invite-error" role="status" hidden></p>
     </form>
+    <section class="group-open-sharing" id="group-open-sharing" aria-labelledby="group-open-title">
+      <h3 id="group-open-title">Enlace abierto</h3>
+      <p class="help">Cualquier persona con el enlace puede ingresar con Google y aceptar la invitación.</p>
+      <div class="invitation-actions">
+        <button class="button" id="group-open-create" type="button" hidden>Crear enlace abierto</button>
+      </div>
+      <div id="group-open-share" hidden>
+        <label class="field-label" for="group-open-link">Enlace para compartir</label>
+        <input class="field" id="group-open-link" readonly>
+        <div class="invitation-actions">
+          <button class="button primary" id="group-open-copy" type="button">Copiar enlace abierto</button>
+          <button class="button delete-plan-button" id="group-open-revoke" type="button">Revocar enlace</button>
+        </div>
+      </div>
+      <p class="help action-feedback" id="group-open-status" role="status"></p>
+    </section>
     <div class="plan-save-form" id="group-invite-share" hidden>
       <label class="field-label" for="group-invite-link">Enlace de invitación</label>
       <input class="field" id="group-invite-link" readonly>
@@ -2016,30 +2034,57 @@
     return receivedInvitations?.find(({ attempt }) => attempt === invitation);
   }
 
+  function syncLinkedOpenInvitation() {
+    const token = showingGroups && cloudUid ? readRoute().openInvitation : null;
+    if (token === (linkedOpenInvitation?.token ?? null)) return;
+    linkedOpenInvitation?.stop?.();
+    linkedOpenInvitation = null;
+    if (!token) return;
+    const request = { token, invite: undefined };
+    linkedOpenInvitation = request;
+    if (!/^[a-f0-9-]{36}$/.test(token)) {
+      request.invite = null;
+      return;
+    }
+    const update = (invite) => {
+      if (linkedOpenInvitation !== request) return;
+      request.invite = invite;
+      refreshInvitationPage();
+    };
+    request.stop = cloud.watchOpenInvitation(token, update, () => update(null));
+  }
+
   function refreshInvitationPage() {
-    if (!showingGroups || !readRoute().invitation) return;
-    const invite = receivedInvitation();
-    const canRespond = invite?.status === 'pending';
-    const group = invite?.status === 'accepted' && groups.find(({ id }) => id === invite.groupId);
+    const route = readRoute();
+    const open = Boolean(route.openInvitation);
+    if (!showingGroups || !(open || route.invitation)) return;
+    const invite = open ? linkedOpenInvitation?.invite : receivedInvitation();
+    const group = invite && (open || invite.status === 'accepted') && groups.find(({ id }) => id === invite.groupId);
+    const canRespond = open ? Boolean(invite && !group && groupsLoaded && receivedInvitations !== null && !receivedInvitationsProblem)
+      : invite?.status === 'pending';
     setText($('invitation-title'), invite ? invite.groupName : 'Invitación a un grupo');
     $('invitation-sign-in').hidden = Boolean(cloudUid) || !cloudSessionKnown || Boolean(cloudStartupProblem);
-    $('invitation-sign-out').hidden = !cloudUid || Boolean(invite) || receivedInvitations === null;
+    $('invitation-sign-out').hidden = open || !cloudUid || Boolean(invite) || receivedInvitations === null;
     $('invitation-accept').hidden = !canRespond;
-    $('invitation-decline').hidden = !canRespond;
+    $('invitation-decline').hidden = open || !canRespond;
     $('invitation-accept').disabled = Boolean(respondingToInvitation);
     $('invitation-decline').disabled = Boolean(respondingToInvitation);
     $('invitation-open-group').hidden = !group;
     if (group) $('invitation-open-group').href = routeHash({ page: 'grupos', group: group.id });
     let message;
     if (!cloudSessionKnown) message = 'Comprobando tu sesión…';
-    else if (!cloudUid) message = cloudStartupProblem || 'Ingresá con el correo de Google al que te invitaron.';
+    else if (!cloudUid) message = cloudStartupProblem || (open ? 'Ingresá con Google para aceptar la invitación.' : 'Ingresá con el correo de Google al que te invitaron.');
+    else if (open && !invite) message = invite === undefined ? 'Cargando la invitación…' : 'Este enlace abierto ya no está disponible.';
+    else if (open && group) message = 'Ya tenés acceso al grupo.';
+    else if (open && groupsProblem) message = groupsProblem;
     else if (receivedInvitationsProblem) message = 'No se pudo cargar la invitación. Volvé a intentar.';
-    else if (receivedInvitations === null) message = 'Cargando la invitación…';
+    else if (receivedInvitations === null || (open && !groupsLoaded)) message = 'Cargando la invitación…';
     else if (!invite) message = 'Este enlace ya no está disponible para esta cuenta. Verificá que estés usando el correo invitado.';
+    else if (open) message = 'Aceptá la invitación para acceder al grupo y a sus planes.';
     else if (canRespond) message = 'Pendiente. Aceptá la invitación para acceder al grupo y a sus planes.';
     else message = `Invitación ${invitationStatuses[invite.status].toLocaleLowerCase('es-AR')}.`;
     const status = $('invitation-status');
-    status.toggleAttribute('data-success', invite?.status === 'accepted' || invite?.status === 'declined');
+    status.toggleAttribute('data-success', Boolean(group) || invite?.status === 'accepted' || invite?.status === 'declined');
     setText(status, message);
   }
 
@@ -2125,7 +2170,9 @@
     const sorted = [...groups].sort((a, b) => a.name.localeCompare(b.name, 'es-AR'));
     fillPlannerTabs('planner-space', [{ key: '', name: 'Mis planes personales' }, ...sorted.map(({ id, name }) => ({ key: id, name }))]);
     renderPlanHeader();
-    const { group: requestedGroup, invitation } = readRoute();
+    const { group: requestedGroup, invitation: privateInvite, openInvitation } = readRoute();
+    const invitation = privateInvite || openInvitation;
+    syncLinkedOpenInvitation();
     $('group-create-toggle').hidden = !showingGroups || !cloudUid || Boolean(invitation);
     if (!showingGroups) return;
     $('invitation-view').hidden = !invitation;
@@ -2216,7 +2263,8 @@
     const params = new URLSearchParams(query);
     const group = params.get('grupo') || null;
     return { page: !page || page === 'grupos' ? 'grupos' : 'planificador', group,
-      plan: params.get('plan') || null, local: !group && params.get('local') === '1', invitation: params.get('invitacion') || null };
+      plan: params.get('plan') || null, local: !group && params.get('local') === '1',
+      invitation: params.get('invitacion') || null, openInvitation: params.get('abierta') || null };
   }
 
   function routeHash({ page, group, plan: planId, local }) {
@@ -2355,7 +2403,8 @@
     const route = readRoute();
     const groupsPage = route.page === 'grupos';
     const changed = groupsPage !== showingGroups;
-    const groupPageChanged = groupsPage && (changed || route.group !== previous.group || route.invitation !== previous.invitation);
+    const groupPageChanged = groupsPage && (changed || route.group !== previous.group
+      || route.invitation !== previous.invitation || route.openInvitation !== previous.openInvitation);
     showingGroups = groupsPage;
     $('site-header').dataset.section = groupsPage ? 'groups' : 'planner';
     $('topbar').dataset.section = groupsPage ? 'groups' : 'planner';
@@ -2396,7 +2445,7 @@
     }
     refreshGroups();
     if (groupPageChanged) {
-      const title = route.invitation ? 'invitation-title' : !route.group ? 'private-directory-title' : !cloudUid ? 'groups-sign-in-title'
+      const title = route.invitation || route.openInvitation ? 'invitation-title' : !route.group ? 'private-directory-title' : !cloudUid ? 'groups-sign-in-title'
         : $('group-detail').hidden ? 'group-unavailable-back' : 'group-title';
       $(title).focus({ preventScroll: true });
     }
@@ -2447,6 +2496,8 @@
     stopCloudGroups?.();
     stopOwnedInvitations?.();
     stopReceivedInvitations?.();
+    linkedOpenInvitation?.stop?.();
+    linkedOpenInvitation = null;
     for (const library of groupLibraries.values()) library.stop?.();
     groupLibraries.clear();
     cloudUid = uid;
@@ -3344,6 +3395,9 @@
   let selectedGroupId = null;
   let invitedGroupId = null;
   let sharedInvitation = null;
+  let watchedOpenSharing = null;
+  let openSharingBusy = false;
+  let linkedOpenInvitation = null;
   let ownedInvitations = null;
   let receivedInvitations = null;
   let ownedInvitationsProblem = false;
@@ -3492,7 +3546,7 @@
       const message = 'No se pudo iniciar sesión con Google. Volvé a intentar.';
       showAccountStatus(message);
       setText($('group-sign-in-status'), message);
-      if (readRoute().invitation) showInvitationError(message);
+      if (readRoute().invitation || readRoute().openInvitation) showInvitationError(message);
       if (pendingEditorRoute?.foreground) showEditorGate(message, 'sign-in');
     } finally { button.disabled = false; }
   }
@@ -3504,7 +3558,7 @@
     } catch {
       showAccountStatus('No se pudo cerrar la sesión.');
       showGroupStatus('No se pudo cerrar la sesión.', true);
-      if (readRoute().invitation) showInvitationError('No se pudo cerrar la sesión.');
+      if (readRoute().invitation || readRoute().openInvitation) showInvitationError('No se pudo cerrar la sesión.');
       if (pendingEditorRoute?.foreground) showEditorGate('No se pudo cerrar la sesión. Volvé a intentar.', 'sign-out');
     } finally { button.disabled = false; }
   }
@@ -3583,11 +3637,26 @@
     sharedInvitation = null;
     $('group-invite-form').hidden = false;
     $('group-invite-share').hidden = true;
+    $('group-open-sharing').hidden = false;
     $('group-email').value = '';
     setText($('group-invite-target'), group.name);
     showGroupInviteError('');
     showGroupStatus('');
     dialog.showModal();
+    const sharing = { group, token: undefined, problem: '' };
+    watchedOpenSharing = sharing;
+    showOpenSharingFeedback('');
+    refreshOpenSharing();
+    sharing.stop = cloud.watchOpenSharing(id, (token) => {
+      if (watchedOpenSharing !== sharing) return;
+      sharing.token = token;
+      sharing.problem = '';
+      refreshOpenSharing();
+    }, () => {
+      if (watchedOpenSharing !== sharing) return;
+      sharing.problem = 'No se pudo cargar el enlace abierto.';
+      refreshOpenSharing();
+    });
   }
 
   function closeGroupInvite(restoreFocus = false) {
@@ -3596,6 +3665,10 @@
     const id = invitedGroupId;
     invitedGroupId = null;
     sharedInvitation = null;
+    watchedOpenSharing?.stop?.();
+    watchedOpenSharing = null;
+    $('group-invite-link').value = '';
+    $('group-open-link').value = '';
     dialog.close();
     if (restoreFocus) {
       const trigger = id === selectedGroupId ? $('group-invite-toggle')
@@ -3612,9 +3685,9 @@
   });
   $('group-email').addEventListener('input', () => showGroupInviteError(''));
 
-  function invitationLink(attempt) {
+  function invitationLink(attempt, open = false) {
     const link = new URL(location.pathname, location.origin);
-    link.hash = '#grupos?' + new URLSearchParams({ invitacion: attempt });
+    link.hash = '#grupos?' + new URLSearchParams({ [open ? 'abierta' : 'invitacion']: attempt });
     return link.href;
   }
 
@@ -3629,11 +3702,79 @@
     sharedInvitation = invite;
     $('group-invite-form').hidden = true;
     $('group-invite-share').hidden = false;
+    $('group-open-sharing').hidden = true;
     $('group-invite-link').value = invitationLink(invite.attempt);
     showInviteCopyStatus(created ? 'Invitación creada. Compartí el enlace con el correo invitado.'
       : 'Invitación pendiente. Compartí el enlace con el correo invitado.', created);
     $('group-invite-copy').focus();
   }
+
+  function showOpenSharingFeedback(message, success = false) {
+    const feedback = $('group-open-status');
+    feedback.toggleAttribute('data-success', success);
+    setText(feedback, message);
+  }
+
+  function refreshOpenSharing() {
+    const sharing = watchedOpenSharing;
+    if (!sharing || sharedInvitation) return;
+    const { token, problem } = sharing;
+    $('group-open-create').hidden = token !== null || Boolean(problem);
+    $('group-open-share').hidden = !token || Boolean(problem);
+    if (token) $('group-open-link').value = invitationLink(token, true);
+    for (const id of ['group-open-create', 'group-open-copy', 'group-open-revoke']) $(id).disabled = openSharingBusy;
+    if (problem) showOpenSharingFeedback(problem);
+  }
+
+  async function updateOpenSharing(create) {
+    const sharing = watchedOpenSharing;
+    if (!sharing || sharedInvitation || openSharingBusy) return;
+    const { group, token } = sharing;
+    if (create ? token !== null : !token) return;
+    openSharingBusy = true;
+    showOpenSharingFeedback('');
+    refreshOpenSharing();
+    try {
+      if (create) {
+        const created = await cloud.createOpenInvitation(group);
+        if (sharing !== watchedOpenSharing) return;
+        sharing.token = created;
+        showOpenSharingFeedback('Enlace abierto listo para compartir.', true);
+      } else {
+        const revoked = await cloud.revokeOpenInvitation(group.id, token);
+        if (sharing !== watchedOpenSharing) return;
+        if (revoked && sharing.token === token) sharing.token = null;
+        showOpenSharingFeedback(revoked ? 'Enlace revocado.' : 'El enlace cambió. Revisá el enlace activo.', revoked);
+      }
+    } catch {
+      if (sharing === watchedOpenSharing) showOpenSharingFeedback(create ? 'No se pudo crear el enlace abierto.' : 'No se pudo revocar el enlace.');
+    } finally {
+      openSharingBusy = false;
+      refreshOpenSharing();
+      if (sharing === watchedOpenSharing && !sharedInvitation) {
+        $(sharing.token ? 'group-open-copy' : 'group-open-create').focus();
+      }
+    }
+  }
+
+  $('group-open-create').addEventListener('click', () => updateOpenSharing(true));
+  $('group-open-revoke').addEventListener('click', () => updateOpenSharing(false));
+  $('group-open-copy').addEventListener('click', async () => {
+    const sharing = watchedOpenSharing;
+    const token = sharing?.token;
+    if (!token || sharedInvitation) return;
+    const stillOpen = () => sharing === watchedOpenSharing && sharing.token === token && !sharedInvitation;
+    try {
+      await navigator.clipboard.writeText(invitationLink(token, true));
+      if (stillOpen()) showOpenSharingFeedback('Enlace abierto copiado.', true);
+    } catch {
+      if (stillOpen()) {
+        $('group-open-link').focus();
+        $('group-open-link').select();
+        showOpenSharingFeedback('Copiá el enlace seleccionado.');
+      }
+    }
+  });
 
   $('group-invite-form').addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -3731,17 +3872,21 @@
   }
 
   async function respondToInvitation(accept) {
-    const invite = receivedInvitation();
+    const { openInvitation } = readRoute();
+    const invite = openInvitation ? linkedOpenInvitation?.invite : receivedInvitation();
     const uid = cloudUid;
-    if (!uid || invite?.status !== 'pending' || respondingToInvitation) return;
-    const attempt = invite.attempt;
+    if (!uid || !invite || respondingToInvitation) return;
+    if (openInvitation ? !accept || !receivedInvitations : invite.status !== 'pending') return;
+    const attempt = openInvitation || invite.attempt;
     respondingToInvitation = attempt;
     showInvitationError('');
     refreshInvitationPage();
     try {
-      await cloud.respondToInvitation(invite, accept);
+      if (openInvitation) await cloud.acceptOpenInvitation(invite, cloudEmail, receivedInvitations.find(({ groupId }) => groupId === invite.groupId));
+      else await cloud.respondToInvitation(invite, accept);
     } catch {
-      if (uid === cloudUid && readRoute().invitation === attempt) {
+      const route = readRoute();
+      if (uid === cloudUid && (route.openInvitation || route.invitation) === attempt) {
         showInvitationError('No se pudo responder a la invitación. Es posible que haya cambiado o que el grupo esté completo.');
       }
     } finally {

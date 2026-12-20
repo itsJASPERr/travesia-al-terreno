@@ -1,6 +1,6 @@
 # Travesía al Terreno
 
-Abrí [Travesía al Terreno](https://itsjasperr.github.io/travesia-al-terreno/) para ver **Mis planes personales** en **Inicio**. Sin iniciar sesión podés crear y abrir planes de este navegador. Si ingresás con Google desde **Cuenta**, vas a ver tus planes personales de la cuenta y **Tus grupos**. El borrador inicial del planificador usa datos ficticios.
+Abrí [Travesía al Terreno](https://itsjasperr.github.io/travesia-al-terreno/) y elegí la tarjeta **Mis planes personales** en **Tus grupos**. Sin iniciar sesión podés crear y abrir planes de este navegador. Si ingresás con Google desde **Cuenta**, esa tarjeta muestra los planes de tu cuenta y aparecen también tus grupos compartidos. El borrador inicial del planificador usa datos ficticios.
 
 Usá las pestañas de **Espacio de trabajo** para cambiar entre tus planes personales y los de tus grupos. Elegí una pestaña de **Plan** para cargarlo. En el celular, deslizá las filas horizontalmente para ver más pestañas.
 
@@ -20,7 +20,7 @@ Para traer planes de otro navegador, elegí **Exportar planes locales** desde el
 
 ## Grupos y planes compartidos
 
-Ingresá con Google y abrí **Inicio** desde el menú para ver **Tus grupos**. Elegí una tarjeta para abrir el detalle en **Planes**. También podés consultar **Miembros**. El enlace **Tus grupos**, encima del nombre del grupo, vuelve a Inicio. Usá el ícono **Crear grupo** del encabezado para agregar otro grupo.
+Elegí una tarjeta en **Tus grupos** para abrir el detalle en **Planes**. Los grupos compartidos también tienen la pestaña **Miembros**. El enlace **Tus grupos**, encima del nombre del grupo, vuelve a Inicio. Con una sesión iniciada, el ícono **Crear grupo** del encabezado abre el formulario de creación.
 
 Si administrás un grupo, elegí **Invitar** en su tarjeta o en el detalle. Ingresá el correo de Google de la persona, creá la invitación y usá **Copiar enlace** para compartirla. La persona abre el enlace con ese correo y puede aceptar o rechazar. Al aceptar, obtiene acceso al grupo y a sus planes.
 

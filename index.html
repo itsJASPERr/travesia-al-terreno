@@ -148,6 +148,8 @@
   .chart-detail strong { font-variant-numeric: tabular-nums; }
   .chart-party-totals { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: baseline; gap: 3px 10px; padding-top: 5px; border-top: 1px solid var(--line); }
   .schedule .card-head { padding: 22px 24px 17px; }
+  .schedule-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+  #schedule-accumulated[aria-pressed="true"] { background: var(--pale); border-color: #b6c9b7; color: var(--pine); }
   .table-scroll { overflow-x: auto; }
   table { width: 100%; text-align: left; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   thead th { padding: 9px 12px; background: #f6f7f0; color: #596658; font-size: .73rem; font-weight: 650; border-block: 1px solid #e9ebe2; white-space: nowrap; }
@@ -167,6 +169,10 @@
   .split-button:hover { background: #edf2e9; }
   .split-button > .icon { width: 13px; height: 13px; color: var(--muted); margin-left: auto; }
   .split-preview { flex: 1; min-width: 0; }
+  .schedule-accumulated { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .75rem; }
+  .schedule-accumulated > span { display: inline-flex; align-items: baseline; gap: 4px; min-width: 0; flex-wrap: wrap; overflow-wrap: anywhere; color: var(--muted); }
+  .schedule-accumulated .dot { align-self: center; width: 6px; height: 6px; flex-basis: 6px; }
+  .schedule-accumulated strong { color: var(--ink); white-space: nowrap; }
   .mini-bar { height: 5px; display: flex; gap: 2px; overflow: hidden; border-radius: 5px; background: #ebeee7; }
   .mini-bar span { background: var(--party-color); border-radius: 2px; min-width: 0; }
   .mini-labels { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 4px; color: var(--muted); font-size: .72rem; line-height: 1.25; }
@@ -255,6 +261,22 @@
     .chart-frame { grid-template-columns: 39px minmax(0, 1fr) 39px; gap: 4px; }
     .purchase-value[data-long="true"] { font-size: 1.5rem; }
     .schedule .card-head { flex-wrap: wrap; }
+    .schedule-actions { justify-content: flex-start; }
+    .schedule-table[data-accumulated="true"] { table-layout: fixed; }
+    .schedule-table[data-accumulated="true"] thead th:first-child { width: 61px; }
+    .schedule-table[data-accumulated="true"] tbody th:first-child { padding-left: 9px; padding-right: 4px; }
+    .schedule-table[data-accumulated="true"] tbody th { white-space: normal; }
+    .schedule-table[data-accumulated="true"] thead th:nth-child(2) { width: 104px; }
+    .schedule-table[data-accumulated="true"] .amount-cell { width: auto; padding-inline: 4px; }
+    .schedule-table[data-accumulated="true"] .amount-wrap { gap: 2px; }
+    .schedule-table[data-accumulated="true"] .amount-wrap input { min-width: 0; padding-inline: 4px; }
+    .schedule-table[data-accumulated="true"] .auto-button { width: 17px; flex-basis: 17px; }
+    .schedule-table[data-accumulated="true"] .split-cell { width: auto; padding-right: 8px; }
+    .schedule-table[data-accumulated="true"] .split-button { padding-inline: 2px; gap: 4px; }
+    .schedule-table[data-accumulated="true"] .split-button > .icon { display: none; }
+    .schedule-accumulated { display: grid; gap: 3px; }
+    .schedule-accumulated > span { display: grid; grid-template-columns: 6px minmax(0, 1fr) auto; }
+    .schedule-accumulated > span > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .mini-labels { gap: 4px; }
     .mini-labels span { font-size: .68rem; }
     th:first-child, td:first-child { padding-left: 12px; }
@@ -361,9 +383,15 @@
         <div class="chart-detail" id="chart-detail"></div>
       </section>
       <section class="card schedule" aria-labelledby="schedule-title">
-        <div class="card-head"><div><h2 id="schedule-title">Cronograma de pagos</h2><p>Editá un monto para dejarlo fijo. Elegí un reparto para cambiar los aportes.</p></div><button class="button" type="button" id="even-months">Igualar cuotas</button></div>
-        <div class="table-scroll"><table aria-label="Cronograma de pagos">
-          <thead><tr><th scope="col">Pago</th><th scope="col">Monto</th><th scope="col">Reparto</th></tr></thead>
+        <div class="card-head">
+          <div><h2 id="schedule-title">Cronograma de pagos</h2><p>Editá un monto para dejarlo fijo. Seleccioná los aportes para cambiar el reparto.</p></div>
+          <div class="schedule-actions">
+            <button class="button" type="button" id="schedule-accumulated" aria-pressed="false" aria-controls="schedule-rows">Acumulado por parte</button>
+            <button class="button" type="button" id="even-months">Igualar cuotas</button>
+          </div>
+        </div>
+        <div class="table-scroll"><table class="schedule-table" id="schedule-table" aria-label="Cronograma de pagos">
+          <thead><tr><th scope="col">Pago</th><th scope="col">Monto</th><th scope="col" id="schedule-split-column">Reparto</th></tr></thead>
           <tbody id="schedule-rows"></tbody>
           <tfoot><tr><th scope="row">Total previsto</th><td id="scheduled-total"></td><td id="schedule-count"></td></tr></tfoot>
         </table></div>
@@ -817,6 +845,18 @@
 
   function renderSplit(button, row, index) {
     const preview = button.firstElementChild;
+    const editLabel = `Editar reparto de ${index ? `la cuota ${index}` : 'la seña'}`;
+    if (scheduleCumulative) {
+      const amounts = plan.parties.map((party, partyIndex) => {
+        const name = safe(partyName(party, partyIndex));
+        return `<span><i class="dot" aria-hidden="true" style="--party-color:${color(party)}"></i><span>${name}</span><strong>${money(row.runningShares[partyIndex])}</strong></span>`;
+      });
+      const details = plan.parties.map((party, partyIndex) => `${partyName(party, partyIndex)}: ${money(row.runningShares[partyIndex])}`);
+      preview.innerHTML = `<div class="schedule-accumulated">${amounts.join('')}</div>`;
+      button.setAttribute('aria-label', `${editLabel}. Acumulado por parte. ${details.join('. ')}`);
+      button.title = details.join('\n');
+      return;
+    }
     const positive = row.shares.flatMap((share, partyIndex) => share ? [{ share, party: plan.parties[partyIndex] }] : []);
     const total = Math.max(row.amount, sum(row.shares));
     const bars = positive.map(({share, party}) => `<span style="--party-color:${color(party)};flex:${share} 1 0"></span>`);
@@ -828,7 +868,7 @@
     const details = plan.parties.map((party, partyIndex) => `${partyName(party, partyIndex)}: ${money(row.shares[partyIndex])}`);
     if (row.difference) details.push(`${problem}: ${money(Math.abs(row.difference))}`);
     preview.innerHTML = `${total ? `<div class="mini-bar">${bars.join('')}</div>` : ''}<div class="mini-labels">${amounts.join('') || '<span>Sin aportes</span>'}</div>`;
-    button.setAttribute('aria-label', `Editar reparto de ${index ? `la cuota ${index}` : 'la seña'}. ${details.join('. ')}`);
+    button.setAttribute('aria-label', `${editLabel}. ${details.join('. ')}`);
     button.title = details.join('\n');
   }
 
@@ -1111,7 +1151,7 @@
         button.setAttribute('aria-label', label);
         button.title = label;
       }
-      renderSplit(rowElement.querySelector('[data-split]'), result.rows[index], index);
+      renderSplit(rowElement.querySelector('[data-split]'), chartRows[index], index);
     });
     const example = plan.source === 'custom-contributions' ? '8 cuotas con aportes fijos' : '6 cuotas iguales';
     setText($('preset-note'), `Ejemplo de partida · ${example}`);
@@ -1274,6 +1314,7 @@
   let chartSelection = 1;
   let chartByParty = false;
   let chartPartyId = 0;
+  let scheduleCumulative = false;
   let editing = null;
   let splitShares = [];
   let splitGesture = null;
@@ -1432,6 +1473,13 @@
   $('even-months').addEventListener('click', () => {
     for (let index = 1; index <= plan.count; index++) delete plan.amounts[index];
     update();
+  });
+  $('schedule-accumulated').addEventListener('click', (event) => {
+    scheduleCumulative = !scheduleCumulative;
+    event.currentTarget.setAttribute('aria-pressed', scheduleCumulative);
+    $('schedule-table').dataset.accumulated = String(scheduleCumulative);
+    setText($('schedule-split-column'), scheduleCumulative ? 'Acumulado' : 'Reparto');
+    render();
   });
   $('party-list').addEventListener('input', (event) => {
     const input = event.target;

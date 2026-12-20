@@ -24,9 +24,15 @@ export function connectFirebase(config) {
     watchGroups(uid, email, onChange, onError) {
       const results = [null, null];
       const queries = [query(groups, where('ownerUid', '==', uid)), query(groups, where('memberEmails', 'array-contains', email))];
-      const unsubscribe = queries.map((source, index) => onSnapshot(source, (snapshot) => {
-        results[index] = snapshot.docs.map((record) => ({ ...record.data(), id: record.id }));
-        if (results.every(Boolean)) onChange([...new Map(results.flat().map((group) => [group.id, group])).values()]);
+      const unsubscribe = queries.map((source, index) => onSnapshot(source, { includeMetadataChanges: true }, (snapshot) => {
+        results[index] = {
+          groups: snapshot.docs.map((record) => ({ ...record.data(), id: record.id })),
+          confirmed: !snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites
+        };
+        if (results.every(Boolean)) {
+          const records = results.flatMap(({ groups }) => groups);
+          onChange([...new Map(records.map((group) => [group.id, group])).values()], results.every(({ confirmed }) => confirmed));
+        }
       }, onError));
       return () => unsubscribe.forEach((stop) => stop());
     },

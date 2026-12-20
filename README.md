@@ -22,6 +22,8 @@ Abrí **Grupos** en la navegación principal e ingresá con Google. Elegí **Cre
 
 En **Planes**, podés abrir, crear o fijar un plan compartido, o elegir **Copiar plan personal**. La copia conserva el plan personal y se omite si el grupo ya tiene un plan con ese nombre. El nombre del grupo aparece en el encabezado cuando editás un plan compartido. **Planificador** vuelve al plan que estabas editando y **Mis planes personales** vuelve a tu espacio personal.
 
+La dirección del navegador identifica el grupo y el plan abiertos. Al recargar se reabre el mismo plan y se retoma el borrador de ese navegador si lo hay. Podés compartir la dirección de un plan de grupo con quienes ya tengan acceso. Los enlaces de planes locales se abren en el navegador donde los guardaste.
+
 ## GitHub Pages
 
 Para publicar una actualización, ejecutá **Publicar en GitHub Pages** desde **Actions**, en la rama `main`. El flujo publica `index.html` y `firebase-plans.js`. `firestore.rules` restringe el acceso a cada plan personal a su propietario y a cada plan de grupo a sus miembros.

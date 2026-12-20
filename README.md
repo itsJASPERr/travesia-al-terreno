@@ -4,7 +4,7 @@ Abrí [Travesía al Terreno](https://itsjasperr.github.io/travesia-al-terreno/) 
 
 Elegí un plan de la lista para abrir el planificador. La flecha del encabezado vuelve a la lista de planes de su grupo, y el menú de la derecha reúne las acciones del plan.
 
-En **Acciones del plan**, elegí **Guardar plan** o **Guardar una copia**. Si el borrador todavía no tiene nombre, se abre un cuadro para nombrarlo. El borrador se guarda a medida que editás y el autoguardado del plan con nombre se ejecuta cada 30 segundos.
+En **Acciones del plan**, elegí **Guardar plan** o **Guardar una copia**. Si el borrador todavía no tiene nombre, se abre un cuadro para nombrarlo. El borrador se guarda a medida que editás y el autoguardado del plan con nombre se ejecuta cada 30 segundos. Tocá el indicador junto al nombre para ver el estado del guardado.
 
 Elegí el nombre de un plan guardado en el encabezado para abrir el cuadro de edición. Confirmá con Enter o el ícono de guardar el nombre. El plan conserva sus datos y su acceso fijado. **Nuevo plan** crea un plan vacío en el espacio que estés usando y le pone un nombre inspirado en un animal fantástico.
 

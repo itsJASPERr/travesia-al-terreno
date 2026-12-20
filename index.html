@@ -42,9 +42,9 @@
   .brand { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: .87rem; text-decoration: none; }
   .topbar[data-section="planner"] .brand { display: none; }
   .brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--pine); color: #e9efce; }
-  .header-plan { grid-column: 2; display: grid; place-items: center; min-width: 0; }
+  .header-plan { grid-column: 2; position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; }
   #planner-back .icon, #group-header-back .icon { transform: rotate(180deg); }
-  #current-plan-name { max-width: 100%; min-height: 44px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #current-plan-name { min-width: 0; max-width: 100%; min-height: 44px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #current-plan-name:not(:disabled) { cursor: pointer; }
   #current-plan-name:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
   .rename-plan-form { display: flex; align-items: center; gap: 3px; }
@@ -109,9 +109,22 @@
   #site-header[data-section="groups"] #header-plan-notice, #site-header[data-section="groups"] #group-access-error,
   #site-header[data-route-waiting] #header-plan-notice { display: none; }
   .save-state { display: flex; align-items: start; gap: 8px; margin: 4px 8px 8px; overflow-wrap: anywhere; }
-  #save-state-icon[data-state="saved"] { color: var(--green); }
-  #save-state-icon[data-state="pending"] { color: var(--rust); }
-  #save-state-icon[data-state="error"] { color: var(--error); }
+  .save-state-icon[data-state="saved"] { color: var(--green); }
+  .save-state-icon[data-state="pending"] { color: var(--rust); }
+  .save-state-icon[data-state="error"] { color: var(--error); }
+  .header-save-state { flex: none; }
+  .header-save-state summary {
+    display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; height: 44px; padding: 0 6px;
+    list-style: none; cursor: pointer; font-size: .76rem; font-weight: 650; white-space: nowrap;
+  }
+  .header-save-state summary::-webkit-details-marker { display: none; }
+  .header-save-state[open] summary { background: var(--pale); }
+  .header-save-state .save-state-icon { display: flex; }
+  .header-save-description {
+    position: absolute; top: calc(100% + 6px); inset-inline: 0; margin-inline: auto; width: min(100%, 270px);
+    padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--card);
+    box-shadow: 0 6px 16px #26372521; overflow-wrap: anywhere;
+  }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .action-toast {
     position: fixed; z-index: 10; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));
@@ -523,6 +536,7 @@
   }
   @media (max-width: 760px) {
     .topbar { column-gap: 8px; }
+    #header-save-label { display: none; }
     .topbar[data-section="groups"][data-group-detail] { grid-template-columns: 44px minmax(0, 1fr) 44px; }
     .topbar[data-section="groups"][data-group-detail] :is(.brand, #group-create-toggle) { display: none; }
     .topbar[data-section="groups"][data-group-detail] #group-header-back { display: grid; }
@@ -617,6 +631,13 @@
     <a class="icon-button" id="planner-back" href="#grupos?personal=1" aria-label="Volver a Mis planes personales"></a>
     <div class="header-plan" id="header-plan">
       <button id="current-plan-name" type="button" aria-live="polite" aria-haspopup="dialog" disabled></button>
+      <details class="header-save-state" id="header-save-state">
+        <summary class="icon-button" id="header-save-toggle" aria-label="Estado de guardado" aria-describedby="save-announcement">
+          <span class="save-state-icon" id="header-save-icon" aria-hidden="true"></span>
+          <span id="header-save-label" aria-hidden="true"></span>
+        </summary>
+        <p class="header-save-description help" id="header-save-description"></p>
+      </details>
       <span class="sr-only" id="save-announcement" role="status"></span>
     </div>
     <div class="header-actions" id="header-actions">
@@ -645,7 +666,7 @@
     <h3 id="drawer-plan-title">Acciones del plan</h3>
     <p class="help" id="current-plan-group" hidden></p>
     <div class="save-state help" id="save-state">
-      <span id="save-state-icon" aria-hidden="true"></span>
+      <span class="save-state-icon" id="save-state-icon" aria-hidden="true"></span>
       <div>
         <p id="autosave-status"></p>
         <p id="named-save-status" hidden></p>
@@ -1159,12 +1180,18 @@
     const namedMessage = namedSaveProblem || (dirty ? 'Cambios pendientes en el plan' : savedTime);
     setText(namedStatus, namedMessage);
     const state = draftState === 'error' || namedSaveProblem ? 'error' : dirty ? 'pending' : draftState === 'saved' || saved ? 'saved' : 'ready';
-    const indicator = $('save-state-icon');
-    if (indicator.dataset.state !== state) {
-      indicator.dataset.state = state;
-      indicator.innerHTML = icon(state);
+    for (const id of ['save-state-icon', 'header-save-icon']) {
+      const indicator = $(id);
+      if (indicator.dataset.state !== state) {
+        indicator.dataset.state = state;
+        indicator.innerHTML = icon(state);
+      }
     }
-    setText($('save-announcement'), namedStatus.hidden ? draftMessage : `${draftMessage}. ${namedMessage}`);
+    const labels = { ready: 'Autoguardado', saved: namedStatus.hidden ? 'Borrador guardado' : 'Guardado', pending: 'Pendiente', error: 'Error al guardar' };
+    const description = namedStatus.hidden ? draftMessage : `${draftMessage}. ${namedMessage}`;
+    setText($('header-save-label'), labels[state]);
+    setText($('header-save-description'), description);
+    setText($('save-announcement'), description);
     markActivePin();
   }
 
@@ -2466,6 +2493,7 @@
     const wasHidden = planner.hidden;
     planner.hidden = showingGroups || blocked;
     $('header-plan').hidden = showingGroups || blocked;
+    if ($('header-plan').hidden) $('header-save-state').open = false;
     $('planner-back').hidden = showingGroups;
     $('drawer-plan').hidden = showingGroups || blocked;
     if (wasHidden && !planner.hidden) {
@@ -3607,6 +3635,7 @@
     $('plan-name').select();
   }
   $('navigation-trigger').addEventListener('click', () => {
+    $('header-save-state').open = false;
     $('account-menu').open = false;
     $('navigation-menu').showModal();
     $('navigation-trigger').setAttribute('aria-expanded', 'true');
@@ -3663,6 +3692,13 @@
     }
   });
   $('current-plan-name').addEventListener('click', openPlanNameEditor);
+  $('header-save-state').addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && event.currentTarget.open) {
+      event.preventDefault();
+      event.currentTarget.open = false;
+      $('header-save-toggle').focus();
+    }
+  });
   $('rename-plan-form').addEventListener('submit', renameActivePlan);
   $('rename-plan-cancel').addEventListener('click', () => closePlanNameEditor(true));
   $('rename-plan-name').addEventListener('input', () => showPlanRenameError(''));
@@ -4448,6 +4484,7 @@
     if (chartTouch(event) || chartTouchSequence || chartTouchPrimary.matches) event.preventDefault();
   });
   document.addEventListener('pointerdown', (event) => {
+    if (!event.target.closest('#header-save-state')) $('header-save-state').open = false;
     if (!event.target.closest('[data-chart-period]')) hideChartTouchTooltip();
   }, { passive: true });
   window.addEventListener('scroll', hideChartTouchTooltip, { capture: true, passive: true });

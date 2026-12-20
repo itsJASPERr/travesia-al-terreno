@@ -176,7 +176,7 @@
   [aria-invalid="true"] { border-color: var(--error) !important; }
   .icon-button { border: 0; background: transparent; display: grid; place-items: center; color: var(--muted); height: 33px; border-radius: 7px; padding: 0; }
   .icon-button:hover:not(:disabled) { color: var(--ink); background: var(--pale); }
-  .summary { position: relative; overflow: hidden; background: var(--pine); color: #f7f6e9; border-color: var(--pine); }
+  .summary { position: relative; overflow: hidden; background: var(--group-color, var(--pine)); color: #f7f6e9; border-color: var(--group-color, var(--pine)); }
   .summary::before, .summary::after { content: ""; position: absolute; right: -124px; top: -150px; width: 335px; height: 245px; border: 1px solid #eef6df1e; border-radius: 44% 57% 62% 38%; transform: rotate(-29deg); pointer-events: none; }
   .summary::after { right: -139px; top: -167px; width: 385px; height: 280px; box-shadow: 0 0 0 14px #eef6df0d, 0 0 0 30px #eef6df0a; }
   .summary > * { position: relative; z-index: 1; }
@@ -2282,6 +2282,8 @@
 
   function refreshGroups() {
     const sorted = [...groups].sort((a, b) => a.name.localeCompare(b.name, 'es-AR'));
+    const themes = groupColors(sorted);
+    $('planner-view').style.setProperty('--group-color', themes.get(groupId) ?? personalGroup.color);
     fillPlannerTabs('planner-space', [{ key: '', name: personalGroup.name }, ...sorted.map(({ id, name }) => ({ key: id, name }))]);
     syncPinnedGroupPlans();
     renderPlanHeader();
@@ -2314,7 +2316,6 @@
     const detailMessage = $('group-detail-message');
     detailMessage.hidden = !requestedGroup || Boolean(group);
     setText(detailMessage, groupsProblem || (groupsLoaded ? 'No tenés acceso a este grupo.' : 'Cargando el grupo…'));
-    const themes = groupColors(sorted);
     if (!$('group-directory').hidden) refreshGroupDirectory(sorted, themes);
     if (detail) {
       const owner = Boolean(group && group.ownerUid === cloudUid);

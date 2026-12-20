@@ -225,6 +225,13 @@
   .dialog-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; }
   .dialog-foot > div { display: flex; gap: 6px; }
   .plan-save-form { margin-top: 19px; }
+  .cloud-plans { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 7px; padding-top: 11px; }
+  .cloud-plans p { min-width: 0; overflow-wrap: anywhere; margin: 0; }
+  .plan-import { margin-top: 12px; padding: 8px 10px; background: #f5f7ef; border-radius: 8px; font-size: .83rem; }
+  .plan-import summary { cursor: pointer; font-weight: 650; }
+  .plan-import input[type="file"] { display: block; width: 100%; margin-block: 4px; }
+  .plan-import-list { display: grid; gap: 4px; max-height: 150px; overflow: auto; margin-block: 8px; }
+  .plan-import-list label { display: flex; align-items: start; gap: 5px; overflow-wrap: anywhere; }
   .plan-save-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; align-items: end; }
   .plan-save-row .button { min-height: 42px; }
   .plan-library { border-top: 1px solid var(--line); margin-top: 17px; padding-top: 13px; }
@@ -420,7 +427,22 @@
 </main>
 <dialog id="plans-dialog" aria-labelledby="plans-title">
   <div class="pad">
-    <div class="dialog-head"><div><h2 id="plans-title">Mis planes</h2><p class="help">Guardá una copia del plan actual para volver a cargarla en este navegador.</p></div><button class="icon-button" type="button" id="close-plans" aria-label="Cerrar"></button></div>
+    <div class="dialog-head"><div><h2 id="plans-title">Mis planes</h2><p class="help" id="plans-description">Guardá una copia del plan actual para volver a cargarla en este navegador.</p></div><button class="icon-button" type="button" id="close-plans" aria-label="Cerrar"></button></div>
+    <div class="cloud-plans" id="cloud-plans" hidden>
+      <p class="help" role="status" id="cloud-account"></p>
+      <button class="button" type="button" id="cloud-sign-in">Ingresar con Google</button>
+      <button class="button" type="button" id="cloud-sign-out" hidden>Cerrar sesión</button>
+    </div>
+    <details class="plan-import" id="plan-import" hidden>
+      <summary>Importar planes de este navegador</summary>
+      <p class="help">Elegí qué planes querés copiar a tu cuenta. Las copias locales se conservan.</p>
+      <label class="help">Archivo de otro navegador <input id="plan-import-file" type="file" accept="application/json,.json"></label>
+      <form id="plan-import-form">
+        <div class="plan-import-list" id="plan-import-list"></div>
+        <button class="button" type="submit" id="plan-import-submit" disabled>Importar seleccionados</button>
+      </form>
+      <p class="help" id="plan-import-status" role="status"></p>
+    </details>
     <form id="plan-save-form" class="plan-save-form">
       <label class="field-label" for="plan-name">Nombre del plan</label>
       <div class="plan-save-row">
@@ -430,6 +452,7 @@
       <p class="help" id="named-plan-status" role="status" hidden></p>
     </form>
     <section class="plan-library" aria-label="Planes guardados">
+      <button class="button" type="button" id="export-browser-plans" hidden>Exportar planes locales</button>
       <p class="help" id="saved-plans-empty">Todavía no guardaste ningún plan.</p>
       <ul class="saved-plans" id="saved-plans"></ul>
     </section>
@@ -445,6 +468,7 @@
     <div class="dialog-foot"><button class="button" type="button" id="clear-split">Borrar aportes fijos</button><div><button class="button primary" type="submit">Aplicar reparto</button></div></div>
   </form>
 </dialog>
+<script type="application/json" id="firebase-web-config">{"apiKey":"AIzaSyAi6P_U3iwiehWI6jICumm7yHYNmaanUL0","authDomain":"travesia-al-terreno.firebaseapp.com","projectId":"travesia-al-terreno","appId":"1:117634715276:web:5c8c4e29d9f62e3739f5a9"}</script>
 <script>
 (() => {
   'use strict';
@@ -473,8 +497,10 @@
   const title = (index) => index ? `Cuota ${index}` : 'Seña';
   const partyName = (party, index) => party.name.trim() || `Parte ${index + 1}`;
   const color = (party) => colors[party.id - 1] ?? `hsl(${(party.id * 137.508) % 360}, 62%, ${38 + (party.id % 3) * 5}%)`;
-  const savedPlanKey = (name) => savedPlanPrefix + name.normalize('NFC').toLocaleLowerCase('es-AR');
+  const normalizedPlanName = (name) => name.normalize('NFC').toLocaleLowerCase('es-AR');
+  const savedPlanKey = (name) => savedPlanPrefix + normalizedPlanName(name);
   const pinKey = (key) => pinnedPlanPrefix + key.slice(savedPlanPrefix.length);
+  const draftKey = () => cloudUid ? `${storageKey}.draft.${cloudUid}` : storageKey;
 
   const paths = {
     plus: '<path d="M12 5v14M5 12h14"/>',
@@ -509,12 +535,24 @@
   }
 
   function isPlan(saved) {
-    return saved?.parties?.length && Number.isInteger(saved.count) && saved.count >= 0 && saved.count <= MAX_MONTHS;
+    const integer = (value, max) => Number.isSafeInteger(value) && value >= 0 && value <= max;
+    const map = (value) => value && typeof value === 'object' && !Array.isArray(value);
+    const validAmounts = (values) => map(values) && Object.values(values).every((value) => integer(value, MAX_CENTS));
+    return saved && integer(saved.price, MAX_CENTS) && integer(saved.deposit, MAX_CENTS)
+      && (saved.monthsBudget === undefined || integer(saved.monthsBudget, MAX_CENTS))
+      && integer(saved.count, MAX_MONTHS) && ['equal', 'weighted'].includes(saved.mode)
+      && validAmounts(saved.amounts) && map(saved.splits) && Object.values(saved.splits).every(validAmounts)
+      && (saved.splitLocks === undefined || (map(saved.splitLocks) && Object.values(saved.splitLocks).every((ids) => Array.isArray(ids) && ids.length <= MAX_SPLIT_LOCKS && ids.every(Number.isSafeInteger))))
+      && Array.isArray(saved.parties) && saved.parties.length > 0 && saved.parties.length <= MAX_PARTIES
+      && saved.parties.every((party) => party && Number.isSafeInteger(party.id) && party.id > 0 && typeof party.name === 'string' && integer(party.weight, 10_000_000))
+      && new Set(saved.parties.map(({ id }) => id)).size === saved.parties.length
+      && Number.isSafeInteger(saved.nextId) && saved.nextId > Math.max(...saved.parties.map(({ id }) => id))
+      && (saved.savedName === undefined || typeof saved.savedName === 'string');
   }
 
   function loadPlan() {
     try {
-      const saved = JSON.parse(localStorage.getItem(storageKey));
+      const saved = JSON.parse(localStorage.getItem(draftKey()));
       if (isPlan(saved)) {
         draftState = 'saved';
         const { namedRevision, ...draft } = saved;
@@ -530,7 +568,7 @@
   function savePlan() {
     const draft = JSON.stringify(plan);
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ ...plan, namedRevision: draftRevision }));
+      localStorage.setItem(draftKey(), JSON.stringify({ ...plan, namedRevision: draftRevision }));
       draftState = 'saved';
     } catch {
       draftState = 'error';
@@ -587,28 +625,34 @@
   function syncSaveButton() {
     const name = $('plan-name').value.trim();
     const button = $('save-named-plan');
-    button.disabled = !name || !namedPlans;
+    button.disabled = !name || !namedPlans || cloudWritePending;
     const alreadySaved = namedPlans?.some(({ key }) => key === savedPlanKey(name));
     setText(button, alreadySaved ? 'Actualizar plan' : 'Guardar plan');
+  }
+
+  function browserPlans() {
+    const plans = [];
+    for (let index = 0; index < localStorage.length; index++) {
+      const key = localStorage.key(index);
+      if (!key?.startsWith(savedPlanPrefix)) continue;
+      const saved = readNamedPlan(key);
+      if (saved) plans.push({ key, name: saved.name, pinned: localStorage.getItem(pinKey(key)) !== null, snapshot: JSON.stringify(saved.plan), savedAt: saved.savedAt ?? 0 });
+    }
+    return plans;
   }
 
   function refreshNamedPlans() {
     const list = $('saved-plans');
     const empty = $('saved-plans-empty');
     try {
-      const plans = [];
-      for (let index = 0; index < localStorage.length; index++) {
-        const key = localStorage.key(index);
-        if (!key?.startsWith(savedPlanPrefix)) continue;
-        const saved = readNamedPlan(key);
-        if (saved) plans.push({ key, name: saved.name, pinned: localStorage.getItem(pinKey(key)) !== null, snapshot: JSON.stringify(saved.plan), savedAt: saved.savedAt ?? 0 });
-      }
-      namedPlans = plans.sort((a, b) => a.name.localeCompare(b.name, 'es-AR'));
+      const plans = cloudUid ? cloudPlans : browserPlans();
+      namedPlans = plans ? [...plans].sort((a, b) => a.name.localeCompare(b.name, 'es-AR')) : null;
     } catch {
       namedPlans = null;
     }
     empty.hidden = Boolean(namedPlans?.length);
-    setText(empty, namedPlans ? 'Todavía no guardaste ningún plan.' : 'No se pudo acceder a los planes en este navegador.');
+    $('export-browser-plans').hidden = Boolean(cloudUid || !namedPlans?.length);
+    setText(empty, namedPlans ? 'Todavía no guardaste ningún plan.' : cloudUid ? (cloudLoadProblem || 'Cargando tus planes…') : 'No se pudo acceder a los planes en este navegador.');
     list.replaceChildren(...(namedPlans ?? []).map(({ key, name, pinned }) => {
       const item = document.createElement('li');
       const label = document.createElement('span');
@@ -635,7 +679,8 @@
     }));
     $('pinned-plans').hidden = pinned.length === 0;
     if (draftRevision === undefined && plan.savedName) {
-      draftRevision = namedPlans?.find(({ key }) => key === savedPlanKey(plan.savedName))?.savedAt ?? 0;
+      const entry = namedPlans?.find(({ key }) => key === savedPlanKey(plan.savedName));
+      if (!cloudUid || entry) draftRevision = cloudUid ? entry.revision : entry?.savedAt ?? 0;
     }
     syncSaveButton();
     renderPlanHeader();
@@ -652,7 +697,8 @@
   function loadNamedPlan(key) {
     let saved;
     try {
-      saved = readNamedPlan(key);
+      const remote = cloudUid ? namedPlans?.find((entry) => entry.key === key) : null;
+      saved = cloudUid ? (remote && { plan: JSON.parse(remote.snapshot), savedAt: remote.revision }) : readNamedPlan(key);
     } catch {
       return false;
     }
@@ -667,6 +713,7 @@
   }
 
   function writeNamedPlan(name, automatic = false) {
+    if (cloudUid) return writeCloudPlan(name, automatic);
     const key = savedPlanKey(name);
     const snapshot = { ...plan, savedName: name };
     const contents = JSON.stringify(snapshot);
@@ -700,6 +747,229 @@
     }
     savePlan();
     return true;
+  }
+
+  function rememberCloudPlan(entry) {
+    const key = savedPlanKey(entry.name);
+    const entries = cloudPlans ?? [];
+    const previous = entries.find((record) => record.key === key);
+    if (previous?.revision > entry.revision) return;
+    cloudPlans = [...entries.filter((record) => record.key !== key), { ...entry, key }];
+    refreshNamedPlans();
+  }
+
+  async function writeCloudPlan(name, automatic) {
+    if (cloudWritePending) return false;
+    const uid = cloudUid;
+    const original = plan;
+    const key = savedPlanKey(name);
+    const snapshot = JSON.stringify({ ...plan, savedName: name });
+    const previous = namedPlans?.find((entry) => entry.key === key);
+    if (automatic && (!previous || previous.snapshot === snapshot)) return false;
+    if (!namedPlans) {
+      namedSaveProblem = 'Todavía no se pudieron cargar tus planes. El borrador sigue en este navegador.';
+      renderPlanHeader();
+      return false;
+    }
+    const revision = plan.savedName && savedPlanKey(plan.savedName) === key ? draftRevision : previous?.revision;
+    cloudWritePending = true;
+    syncSaveButton();
+    try {
+      const saved = await cloud.savePlan(uid, normalizedPlanName(name), { name, snapshot, expectedRevision: revision ?? null });
+      if (cloudUid !== uid) return false;
+      if (!saved) {
+        if (plan === original) {
+          namedSaveProblem = 'El plan cambió en otro dispositivo. Cargalo o guardá una copia con otro nombre.';
+          renderPlanHeader();
+        }
+        return false;
+      }
+      if (plan === original) {
+        plan.savedName = name;
+        draftRevision = saved.revision;
+        namedSaveProblem = '';
+        savePlan();
+      }
+      rememberCloudPlan(saved);
+      return true;
+    } catch {
+      if (cloudUid === uid && plan === original) {
+        namedSaveProblem = 'No se pudo sincronizar. Tu borrador queda en este navegador.';
+        renderPlanHeader();
+      }
+      return false;
+    } finally {
+      cloudWritePending = false;
+      syncSaveButton();
+    }
+  }
+
+  function refreshImportList() {
+    const section = $('plan-import');
+    section.hidden = !cloudUid;
+    if (!cloudUid) return;
+    const list = $('plan-import-list');
+    const checked = new Set(Array.from(list.querySelectorAll('input:checked'), (input) => input.value));
+    let candidates;
+    try {
+      const local = browserPlans();
+      candidates = [...local, ...fileImportPlans.filter((record) => !local.some(({ key }) => key === record.key))];
+    } catch {
+      candidates = [...fileImportPlans];
+    }
+    candidates.sort((a, b) => a.name.localeCompare(b.name, 'es-AR'));
+    list.replaceChildren(...candidates.map(({ key, name }) => {
+      const label = document.createElement('label');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.value = key;
+      const exists = cloudPlans?.some((entry) => entry.key === key);
+      checkbox.disabled = Boolean(exists || !cloudPlans || importingPlans);
+      checkbox.checked = !exists && checked.has(key);
+      label.append(checkbox, document.createTextNode(exists ? `${name} (ya está en tu cuenta)` : name));
+      return label;
+    }));
+    if (!candidates.length && !$('plan-import-status').textContent) setText($('plan-import-status'), 'No hay planes guardados en este navegador.');
+    syncImportButton();
+  }
+
+  function syncImportButton() {
+    $('plan-import-submit').disabled = importingPlans || !$('plan-import-list').querySelector('input:checked:not(:disabled)');
+  }
+
+  async function importBrowserPlans(event) {
+    event.preventDefault();
+    if (!cloudUid || !cloudPlans || importingPlans) return;
+    const uid = cloudUid;
+    const keys = Array.from($('plan-import-list').querySelectorAll('input:checked:not(:disabled)'), (input) => input.value);
+    if (!keys.length) return;
+    importingPlans = true;
+    refreshImportList();
+    let copied = 0;
+    let skipped = 0;
+    let failed = 0;
+    try {
+      for (const key of keys) {
+        if (cloudUid !== uid) break;
+        try {
+          const filePlan = fileImportPlans.find((entry) => entry.key === key);
+          const local = readNamedPlan(key);
+          const source = local || filePlan;
+          if (!source) { failed++; continue; }
+          const { name } = source;
+          const snapshot = JSON.stringify({ ...(local ? source.plan : JSON.parse(source.snapshot)), savedName: name });
+          const saved = await cloud.savePlan(uid, normalizedPlanName(name), {
+            name, snapshot, expectedRevision: null, pinned: local ? localStorage.getItem(pinKey(key)) !== null : filePlan.pinned
+          });
+          if (cloudUid !== uid) break;
+          if (saved) {
+            copied++;
+            rememberCloudPlan(saved);
+          } else skipped++;
+        } catch { failed++; }
+      }
+      if (cloudUid === uid) {
+        const parts = [`${copied} ${copied === 1 ? 'plan importado' : 'planes importados'}`];
+        if (skipped) parts.push(`${skipped} ya en tu cuenta`);
+        if (failed) parts.push(`${failed} sin importar. Podés volver a intentar.`);
+        setText($('plan-import-status'), parts.join(' · '));
+      }
+    } finally {
+      importingPlans = false;
+      refreshImportList();
+    }
+  }
+
+  function exportBrowserPlans() {
+    const plans = browserPlans().map(({ name, snapshot, pinned }) => ({ name, plan: JSON.parse(snapshot), pinned }));
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, plans })], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'travesia-planes.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function loadImportFile(event) {
+    const [file] = event.target.files;
+    const uid = cloudUid;
+    if (!file || !uid) return;
+    event.target.value = '';
+    try {
+      if (file.size > 16 * 1024 * 1024) throw new Error('large file');
+      const { version, plans } = JSON.parse(await file.text());
+      if (cloudUid !== uid) return;
+      if (version !== 1 || !Array.isArray(plans) || !plans.length) throw new Error('invalid export');
+      const entries = new Map();
+      for (const { name, plan, pinned } of plans) {
+        if (typeof name !== 'string' || !name.trim() || name.length > 80 || !isPlan(plan)) throw new Error('invalid plan');
+        const key = savedPlanKey(name);
+        entries.set(key, { key, name, snapshot: JSON.stringify(plan), pinned: pinned === true });
+      }
+      fileImportPlans = [...entries.values()];
+      setText($('plan-import-status'), 'Elegí los planes del archivo que querés importar.');
+      refreshImportList();
+    } catch {
+      if (cloudUid === uid) setText($('plan-import-status'), 'No se pudo leer el archivo de planes.');
+    }
+  }
+
+  function applyCloudAccount(user) {
+    const uid = user?.uid ?? null;
+    $('cloud-sign-in').hidden = Boolean(uid);
+    $('cloud-sign-out').hidden = !uid;
+    $('cloud-sign-in').disabled = false;
+    $('cloud-sign-out').disabled = false;
+    setText($('cloud-account'), user?.email || 'Iniciá sesión para guardar planes en tu cuenta.');
+    if (uid === cloudUid) return;
+    stopCloudPlans?.();
+    cloudUid = uid;
+    cloudPlans = null;
+    fileImportPlans = [];
+    cloudLoadProblem = '';
+    draftRevision = undefined;
+    draftState = 'initial';
+    namedSaveProblem = '';
+    chartPartyId = 0;
+    plan = loadPlan();
+    $('plan-name').value = plan.savedName ?? '';
+    setText($('plan-import-status'), '');
+    showNamedPlanStatus('');
+    setText($('plans-description'), uid ? 'Tus planes se sincronizan con tu cuenta.' : 'Guardá una copia del plan actual para volver a cargarla en este navegador.');
+    render();
+    refreshNamedPlans();
+    refreshImportList();
+    if (uid) stopCloudPlans = cloud.watchPlans(uid, (records) => {
+      if (uid !== cloudUid) return;
+      cloudPlans = records.flatMap((record) => {
+        try {
+          if (typeof record.name !== 'string' || !isPlan(JSON.parse(record.snapshot))) return [];
+          return [{ ...record, key: savedPlanKey(record.name) }];
+        } catch { return []; }
+      });
+      refreshNamedPlans();
+      if ($('plans-dialog').open) refreshImportList();
+    }, () => {
+      if (uid !== cloudUid) return;
+      cloudLoadProblem = 'No se pudieron cargar tus planes. Volvé a abrir la página para reintentar.';
+      setText($('cloud-account'), cloudLoadProblem);
+      refreshNamedPlans();
+    });
+  }
+
+  async function enableCloudPlans() {
+    const config = JSON.parse($('firebase-web-config').textContent);
+    if (!config || location.protocol === 'file:') return;
+    $('cloud-plans').hidden = false;
+    $('cloud-sign-in').disabled = true;
+    setText($('cloud-account'), 'Conectando…');
+    try {
+      const { connectFirebase } = await import('./firebase-plans.js');
+      cloud = connectFirebase(config);
+      cloud.observeAccount(applyCloudAccount, () => setText($('cloud-account'), 'No se pudo comprobar tu sesión.'));
+    } catch {
+      setText($('cloud-account'), 'No se pudo conectar con Firebase. Tus planes locales siguen disponibles.');
+    }
   }
 
   function positionSaveTooltip() {
@@ -1429,6 +1699,14 @@
     $('split-dialog').showModal();
   }
 
+  let cloud = null;
+  let cloudUid = null;
+  let stopCloudPlans;
+  let cloudPlans = null;
+  let cloudLoadProblem = '';
+  let cloudWritePending = false;
+  let importingPlans = false;
+  let fileImportPlans = [];
   let draftState = 'initial';
   let draftRevision;
   let plan = loadPlan();
@@ -1461,9 +1739,32 @@
     $('plan-name').value = plan.savedName ?? '';
     showNamedPlanStatus('');
     refreshNamedPlans();
+    refreshImportList();
     $('plans-dialog').showModal();
   }
   $('my-plans').addEventListener('click', openPlans);
+  $('cloud-sign-in').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      await cloud.signIn();
+    } catch {
+      setText($('cloud-account'), 'No se pudo iniciar sesión con Google. Volvé a intentar.');
+    } finally { button.disabled = false; }
+  });
+  $('cloud-sign-out').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      await cloud.signOut();
+    } catch {
+      setText($('cloud-account'), 'No se pudo cerrar la sesión.');
+    } finally { button.disabled = false; }
+  });
+  $('plan-import-list').addEventListener('change', syncImportButton);
+  $('plan-import-form').addEventListener('submit', importBrowserPlans);
+  $('plan-import-file').addEventListener('change', loadImportFile);
+  $('export-browser-plans').addEventListener('click', exportBrowserPlans);
   $('save-current-plan').addEventListener('click', () => {
     if (plan.savedName) writeNamedPlan(plan.savedName);
     else openPlans();
@@ -1497,24 +1798,34 @@
     showNamedPlanStatus('');
     syncSaveButton();
   });
-  $('plan-save-form').addEventListener('submit', (event) => {
+  $('plan-save-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const name = $('plan-name').value.trim();
     if (!name || !namedPlans) return;
-    if (writeNamedPlan(name)) showNamedPlanStatus(`Guardaste «${name}».`);
+    const uid = cloudUid;
+    const saved = await writeNamedPlan(name);
+    if (uid !== cloudUid) return;
+    if (saved) showNamedPlanStatus(`Guardaste «${name}».`);
     else showNamedPlanStatus(namedSaveProblem, true);
   });
-  $('saved-plans').addEventListener('click', (event) => {
+  $('saved-plans').addEventListener('click', async (event) => {
     const pin = event.target.closest('[data-pin-plan]');
     if (pin) {
       const key = pin.dataset.pinPlan;
       const entry = namedPlans?.find((item) => item.key === key);
       if (!entry) return;
+      const uid = cloudUid;
       try {
-        if (entry.pinned) localStorage.removeItem(pinKey(key));
+        if (uid) {
+          pin.disabled = true;
+          await cloud.pinPlan(uid, normalizedPlanName(entry.name), !entry.pinned);
+          if (uid !== cloudUid) return;
+          rememberCloudPlan({ ...entry, pinned: !entry.pinned });
+        } else if (entry.pinned) localStorage.removeItem(pinKey(key));
         else localStorage.setItem(pinKey(key), '1');
       } catch {
-        showNamedPlanStatus('No se pudo cambiar el acceso fijado.', true);
+        pin.disabled = false;
+        if (uid === cloudUid) showNamedPlanStatus('No se pudo cambiar el acceso fijado.', true);
         return;
       }
       refreshNamedPlans();
@@ -1540,7 +1851,10 @@
     }
   });
   window.addEventListener('storage', (event) => {
-    if (event.key === null || event.key.startsWith(savedPlanPrefix) || event.key.startsWith(pinnedPlanPrefix)) refreshNamedPlans();
+    if (event.key === null || event.key.startsWith(savedPlanPrefix) || event.key.startsWith(pinnedPlanPrefix)) {
+      if (!cloudUid) refreshNamedPlans();
+      else if ($('plans-dialog').open) refreshImportList();
+    }
   });
   $('fewer-payments').addEventListener('click', () => stepCount(-1));
   $('more-payments').addEventListener('click', () => stepCount(1));
@@ -1740,6 +2054,7 @@
   window.addEventListener('blur', cancelChartPress);
   new ResizeObserver(drawPaymentChart).observe($('chart-track'));
   refreshNamedPlans();
+  enableCloudPlans();
   window.setInterval(() => {
     if (plan.savedName && !document.querySelector('dialog[open]')) writeNamedPlan(plan.savedName, true);
   }, AUTOSAVE_INTERVAL_MS);

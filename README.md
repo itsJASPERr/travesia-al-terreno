@@ -4,6 +4,8 @@ Abrí [Travesía al Terreno](https://itsjasperr.github.io/travesia-al-terreno/) 
 
 Usá **Guardar** en el encabezado para guardar el plan actual. Si todavía no tiene nombre, elegilo en **Mis planes**. El borrador se guarda a medida que editás y el autoguardado del plan con nombre se ejecuta cada 30 segundos. El ícono junto al nombre muestra el estado y permite consultar el último guardado. Para volver a un plan, elegí **Cargar** junto a su nombre.
 
+Hacé clic en el nombre de un plan guardado en el encabezado para cambiarlo. Confirmá con Enter o el botón de guardar el nombre. El plan conserva sus datos y su acceso fijado. **Nuevo plan** crea un plan vacío en el espacio que estés usando y le pone un nombre inspirado en un animal fantástico.
+
 Usá **Fijar** en **Mis planes** para abrir un plan desde el encabezado. Ahí también podés ver qué plan está activo y si el borrador se guardó. Al editar un reparto, podés trabar hasta dos aportes con el candado para que conserven su monto al mover los deslizadores.
 
 Para borrar un plan guardado, elegí **Eliminar** junto al plan en **Mis planes** y confirmá. Si lo estabas editando, los cambios pendientes quedan como borrador sin nombre. En un grupo, solo la persona que lo creó puede eliminar planes compartidos.

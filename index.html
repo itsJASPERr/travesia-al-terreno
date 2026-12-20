@@ -44,8 +44,16 @@
   .header-plan-context { min-width: 0; }
   #current-plan-group { display: block; color: var(--muted); font-size: .71rem; }
   #current-plan-name, #current-plan-group { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #current-plan-name { display: block; font-size: .9rem; }
+  #current-plan-name { display: block; max-width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: .9rem; font-weight: 700; text-align: left; }
+  #current-plan-name:not(:disabled) { cursor: pointer; }
+  #current-plan-name:not(:disabled)::after { content: '✎'; margin-left: 5px; color: var(--muted); font-size: .78em; }
+  #current-plan-name:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+  .rename-plan-form { display: flex; align-items: center; gap: 3px; }
+  .rename-plan-form .field { min-width: 0; width: 100%; max-width: 260px; min-height: 32px; height: 32px; padding-inline: 6px; }
+  .rename-plan-form .icon-button { flex-shrink: 0; width: 27px; height: 32px; }
+  .header-plan-notice { margin-bottom: 4px; overflow-wrap: anywhere; }
   .header-actions { display: flex; align-items: center; gap: 6px; }
+  #save-current-plan > .icon { display: none; }
   .save-state { flex: 0 0 auto; position: relative; }
   .save-state .icon-button { width: 32px; height: 32px; }
   .save-state .icon-button[data-state="saved"] { color: var(--green); }
@@ -281,6 +289,10 @@
   @media (max-width: 435px) {
     .wrap { width: calc(100% - 26px); }
     .header-actions .button { padding-inline: 7px; }
+    #new-plan .header-action-label { display: none; }
+    .topbar.renaming-plan .header-plan { grid-column: 1 / -1; grid-row: 2; }
+    .topbar.renaming-plan .header-plan-context { flex: 1; }
+    .topbar.renaming-plan .header-actions { grid-column: 3; grid-row: 1; }
     .chart-frame { grid-template-columns: 39px minmax(0, 1fr) 39px; gap: 4px; }
     .purchase-value[data-long="true"] { font-size: 1.5rem; }
     .schedule .card-head { flex-wrap: wrap; }
@@ -305,6 +317,10 @@
     th:first-child, td:first-child { padding-left: 12px; }
     th:last-child, td:last-child { padding-right: 12px; }
   }
+  @media (max-width: 360px) {
+    #save-current-plan .header-action-label { display: none; }
+    #save-current-plan > .icon { display: block; }
+  }
   @media (max-width: 390px) {
     #my-plans .header-action-label { display: none; }
   }
@@ -319,12 +335,17 @@
 </head>
 <body>
 <header class="site-header">
-  <div class="wrap topbar">
+  <div class="wrap topbar" id="topbar">
     <div class="brand" aria-label="Travesía al Terreno"><span class="brand-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5-9-5Z M3 13l9 5 9-5 M3 17l9 5 9-5"/></svg></span><span class="brand-name">Travesía al Terreno</span></div>
     <div class="header-plan" role="group" aria-label="Plan actual">
       <span class="header-label" aria-hidden="true">Plan actual</span>
       <div class="header-plan-context">
-        <strong id="current-plan-name" aria-live="polite"></strong>
+        <button id="current-plan-name" type="button" aria-live="polite" disabled></button>
+        <form class="rename-plan-form" id="rename-plan-form" hidden>
+          <input class="field" id="rename-plan-name" aria-label="Nombre del plan actual" maxlength="80" autocomplete="off" enterkeyhint="done" required>
+          <button class="icon-button" id="rename-plan-submit" type="submit" aria-label="Guardar el nombre" title="Guardar el nombre"></button>
+          <button class="icon-button" id="rename-plan-cancel" type="button" aria-label="Cancelar edición del nombre" title="Cancelar edición"></button>
+        </form>
         <span id="current-plan-group" aria-live="polite" hidden></span>
       </div>
       <div class="save-state" id="save-state">
@@ -337,7 +358,8 @@
       <span class="sr-only" id="save-announcement" role="status"></span>
     </div>
     <div class="header-actions">
-      <button class="button primary" type="button" id="save-current-plan">Guardar</button>
+      <button class="button" type="button" id="new-plan" aria-label="Nuevo plan" title="Nuevo plan"><span class="header-action-label">Nuevo plan</span></button>
+      <button class="button primary" type="button" id="save-current-plan" aria-label="Guardar" title="Guardar"><span class="header-action-label">Guardar</span></button>
       <button class="button" type="button" id="my-plans" aria-label="Mis planes" title="Mis planes" aria-haspopup="dialog"><span class="header-action-label">Mis planes</span></button>
     </div>
   </div>
@@ -346,6 +368,7 @@
   </nav>
   <p class="wrap help error" id="pin-load-error" role="status" hidden>No se pudo cargar el plan.</p>
   <p class="wrap help error" id="group-access-error" role="status" hidden>Ya no tenés acceso a ese grupo.</p>
+  <p class="wrap help header-plan-notice" id="header-plan-notice" role="status" hidden></p>
 </header>
 <main class="wrap">
   <div class="intro">
@@ -555,7 +578,8 @@
   const color = (party) => colors[party.id - 1] ?? `hsl(${(party.id * 137.508) % 360}, 62%, ${38 + (party.id % 3) * 5}%)`;
   const normalizedPlanName = (name) => name.normalize('NFC').toLocaleLowerCase('es-AR');
   const savedPlanKey = (name) => savedPlanPrefix + normalizedPlanName(name);
-  const pinKey = (key) => pinnedPlanPrefix + key.slice(savedPlanPrefix.length);
+  const planRecordId = (key) => key.slice(savedPlanPrefix.length);
+  const pinKey = (key) => pinnedPlanPrefix + planRecordId(key);
   const draftKey = () => {
     if (groupId) return `${storageKey}.draft.${cloudUid}.group.${groupId}`;
     return cloudUid ? `${storageKey}.draft.${cloudUid}` : storageKey;
@@ -614,8 +638,11 @@
       const saved = JSON.parse(localStorage.getItem(draftKey()));
       if (isPlan(saved)) {
         draftState = 'saved';
-        const { namedRevision, ...draft } = saved;
+        const { namedRevision, namedKey, ...draft } = saved;
         draftRevision = namedRevision;
+        if (draft.savedName) {
+          activePlanKey = typeof namedKey === 'string' && namedKey.startsWith(savedPlanPrefix) ? namedKey : savedPlanKey(draft.savedName);
+        }
         return draft;
       }
     } catch (error) {
@@ -627,7 +654,7 @@
   function savePlan() {
     const draft = JSON.stringify(plan);
     try {
-      localStorage.setItem(draftKey(), JSON.stringify({ ...plan, namedRevision: draftRevision }));
+      localStorage.setItem(draftKey(), JSON.stringify({ ...plan, namedRevision: draftRevision, namedKey: activePlanKey }));
       draftState = 'saved';
     } catch {
       draftState = 'error';
@@ -636,11 +663,13 @@
   }
 
   function renderPlanHeader(draft = JSON.stringify(plan)) {
-    const currentKey = plan.savedName ? savedPlanKey(plan.savedName) : null;
+    const currentKey = activePlanKey;
     const saved = namedPlans?.find(({ key }) => key === currentKey);
     const currentName = $('current-plan-name');
     setText(currentName, plan.savedName || 'Sin nombre');
-    currentName.title = currentName.textContent;
+    currentName.disabled = !currentKey;
+    currentName.title = currentKey ? `Editar nombre de «${currentName.textContent}»` : currentName.textContent;
+    currentName.setAttribute('aria-label', currentName.title);
     const currentGroup = $('current-plan-group');
     const group = groups.find((entry) => entry.id === groupId);
     currentGroup.hidden = !group;
@@ -689,9 +718,20 @@
   function syncSaveButton() {
     const name = $('plan-name').value.trim();
     const button = $('save-named-plan');
-    button.disabled = !name || !namedPlans || cloudWritePending;
-    const alreadySaved = namedPlans?.some(({ key }) => key === savedPlanKey(name));
+    button.disabled = !name || !namedPlans || writingPlan;
+    const alreadySaved = plansWithName(name).length > 0;
     setText(button, alreadySaved ? 'Actualizar plan' : 'Guardar plan');
+    $('new-plan').disabled = !namedPlans || writingPlan;
+  }
+
+  function plansWithName(name, records = namedPlans) {
+    const normalized = normalizedPlanName(name);
+    return (records ?? []).filter((entry) => normalizedPlanName(entry.name) === normalized);
+  }
+
+  function availablePlanKey(name, records = namedPlans) {
+    const base = savedPlanKey(name);
+    return records?.some(({ key }) => key === base) ? `${savedPlanPrefix}id:${crypto.randomUUID()}` : base;
   }
 
   function browserPlans() {
@@ -754,9 +794,9 @@
       return button;
     }));
     $('pinned-plans').hidden = pinned.length === 0;
-    if (draftRevision === undefined && plan.savedName) {
-      const entry = namedPlans?.find(({ key }) => key === savedPlanKey(plan.savedName));
-      if (!cloudUid || entry) draftRevision = cloudUid ? cloudVersion(entry) : entry?.savedAt ?? 0;
+    if (draftRevision === undefined && activePlanKey) {
+      const entry = namedPlans?.find(({ key }) => key === activePlanKey);
+      if (entry) draftRevision = planVersion(entry);
     }
     syncSaveButton();
     renderPlanHeader();
@@ -770,24 +810,42 @@
     return button;
   }
 
-  function cloudVersion(record) {
-    return record && { revision: record.revision, generation: record.generation ?? null };
+  function planVersion(record) {
+    if (!record) return null;
+    return cloudUid ? { revision: record.revision, generation: record.generation ?? null } : record.savedAt;
+  }
+
+  function sameVersion(left, right) {
+    if (!cloudUid) return left === right;
+    const revision = typeof left === 'number' ? left : left?.revision;
+    return revision === right?.revision && (left?.generation ?? null) === (right?.generation ?? null);
   }
 
   function reconcileLoadedPlan(records, previous) {
-    if (!plan.savedName) return;
+    if (!activePlanKey) return;
     const name = plan.savedName;
-    const key = savedPlanKey(name);
+    const key = activePlanKey;
     const entry = records.find((record) => record.key === key);
     const replaced = cloudUid && draftRevision !== undefined && (entry?.generation ?? null) !== (draftRevision?.generation ?? null);
-    if (entry && !replaced) return;
     const last = previous?.find((record) => record.key === key);
+    if (entry && !replaced) {
+      if (entry.name !== name) {
+        plan.savedName = entry.name;
+        if (entry.snapshot === JSON.stringify(plan) || (last && sameVersion(draftRevision, planVersion(last))
+          && entry.snapshot === JSON.stringify({ ...JSON.parse(last.snapshot), savedName: entry.name }))) draftRevision = planVersion(entry);
+        if ($('plan-name').value === name) $('plan-name').value = entry.name;
+        savePlan();
+      }
+      return;
+    }
     if (last?.snapshot === JSON.stringify(plan) && !$('split-dialog').open) {
       plan = preset('equal-months');
       chartPartyId = 0;
       render();
     } else delete plan.savedName;
-    if (savedPlanKey($('plan-name').value.trim()) === key) $('plan-name').value = '';
+    if ($('plan-name').value === name) $('plan-name').value = '';
+    activePlanKey = null;
+    closePlanNameEditor();
     draftRevision = undefined;
     namedSaveProblem = '';
     savePlan();
@@ -797,12 +855,16 @@
     let saved;
     try {
       const remote = cloudUid ? namedPlans?.find((entry) => entry.key === key) : null;
-      saved = cloudUid ? (remote && { plan: JSON.parse(remote.snapshot), version: cloudVersion(remote) }) : readNamedPlan(key);
+      saved = cloudUid ? (remote && { plan: JSON.parse(remote.snapshot), name: remote.name, version: planVersion(remote) }) : readNamedPlan(key);
     } catch {
       return false;
     }
     if (!saved) return false;
     plan = saved.plan;
+    plan.savedName = saved.name;
+    activePlanKey = key;
+    closePlanNameEditor();
+    showHeaderPlanNotice('');
     chartPartyId = 0;
     draftRevision = cloudUid ? saved.version : saved.savedAt ?? 0;
     namedSaveProblem = '';
@@ -811,104 +873,248 @@
     return true;
   }
 
-  function writeNamedPlan(name, automatic = false) {
-    if (cloudUid) return writeCloudPlan(name, automatic);
-    const key = savedPlanKey(name);
-    const snapshot = { ...plan, savedName: name };
-    const contents = JSON.stringify(snapshot);
-    let savedAt;
-    let previous;
-    try {
-      previous = readNamedPlan(key);
-      const samePlan = plan.savedName && savedPlanKey(plan.savedName) === key;
-      if (samePlan && !previous) {
-        refreshNamedPlans();
-        return false;
-      }
-      if (automatic && (!previous || JSON.stringify(previous.plan) === contents)) return false;
-      if (samePlan && previous && (previous.savedAt ?? 0) !== draftRevision && JSON.stringify(previous.plan) !== contents) {
-        namedSaveProblem = 'El plan cambió en otra pestaña. Cargalo o guardá una copia.';
-        renderPlanHeader();
-        return false;
-      }
-      savedAt = Math.max(Date.now(), (previous?.savedAt ?? 0) + 1);
-      localStorage.setItem(key, JSON.stringify({ name, plan: snapshot, savedAt }));
-    } catch {
-      namedSaveProblem = 'No se pudo guardar el plan en este navegador.';
-      renderPlanHeader();
-      return false;
+  async function storePlanRecord(key, contents, version, uid, id, pinned = false) {
+    const name = contents.savedName;
+    const snapshot = JSON.stringify(contents);
+    if (uid) {
+      const expectedRevision = (typeof version === 'number' ? version : version?.revision) ?? null;
+      const expectedGeneration = version?.generation ?? null;
+      const saved = await cloud.savePlan(uid, planRecordId(key), { name, snapshot, expectedRevision, expectedGeneration, pinned }, id);
+      return saved && { ...saved, key };
     }
-    plan = snapshot;
-    draftRevision = savedAt;
-    namedSaveProblem = '';
-    const entry = namedPlans?.find((item) => item.key === key);
-    if (entry?.name === name) {
-      entry.snapshot = contents;
-      entry.savedAt = savedAt;
-    } else {
-      refreshNamedPlans();
-    }
-    savePlan();
-    return true;
+    const previous = readNamedPlan(key);
+    if ((previous ? previous.savedAt ?? 0 : null) !== version) return null;
+    const savedAt = Math.max(Date.now(), (previous?.savedAt ?? 0) + 1);
+    localStorage.setItem(key, JSON.stringify({ name, plan: contents, savedAt }));
+    return { key, name, snapshot, savedAt };
   }
 
-  function rememberCloudPlan(entry, targetGroup = null) {
-    const key = savedPlanKey(entry.name);
+  function rememberSavedPlan(entry, targetGroup = null) {
+    if (!cloudUid) {
+      refreshNamedPlans();
+      return;
+    }
     const entries = (targetGroup ? groupPlans : cloudPlans) ?? [];
-    const previous = entries.find((record) => record.key === key);
+    const previous = entries.find((record) => record.key === entry.key);
     if ((previous?.generation ?? null) === (entry.generation ?? null) && previous?.revision > entry.revision) return;
-    const updated = [...entries.filter((record) => record.key !== key), { ...entry, key }];
+    const updated = [...entries.filter((record) => record.key !== entry.key), entry];
     if (targetGroup) groupPlans = updated;
     else cloudPlans = updated;
     if (targetGroup === groupId) refreshNamedPlans();
     else refreshGroupCopyOptions();
   }
 
-  async function writeCloudPlan(name, automatic) {
-    if (cloudWritePending) return false;
+  function applySavedPlan(saved) {
+    activePlanKey = saved.key;
+    plan.savedName = saved.name;
+    draftRevision = planVersion(saved);
+    namedSaveProblem = '';
+    savePlan();
+  }
+
+  async function writeNamedPlan(name, automatic = false) {
+    if (writingPlan) return false;
     const uid = cloudUid;
     const targetGroup = groupId;
     const original = plan;
-    const key = savedPlanKey(name);
-    const snapshot = JSON.stringify({ ...plan, savedName: name });
-    const previous = namedPlans?.find((entry) => entry.key === key);
-    if (automatic && (!previous || previous.snapshot === snapshot)) return false;
     if (!namedPlans) {
       namedSaveProblem = 'Todavía no se pudieron cargar tus planes. El borrador sigue en este navegador.';
       renderPlanHeader();
       return false;
     }
-    const version = plan.savedName && savedPlanKey(plan.savedName) === key ? draftRevision : cloudVersion(previous);
-    const expectedRevision = (typeof version === 'number' ? version : version?.revision) ?? null;
-    const expectedGeneration = version?.generation ?? null;
-    cloudWritePending = true;
+    const samePlan = activePlanKey && normalizedPlanName(plan.savedName) === normalizedPlanName(name);
+    const matches = samePlan ? namedPlans.filter(({ key }) => key === activePlanKey) : plansWithName(name);
+    if (matches.length > 1) {
+      namedSaveProblem = 'Hay más de un plan con ese nombre. Elegí otro nombre o cargá el plan que querés guardar.';
+      renderPlanHeader();
+      return false;
+    }
+    const [previous] = matches;
+    const contents = { ...plan, savedName: name };
+    if (automatic && (!previous || previous.snapshot === JSON.stringify(contents))) return false;
+    if (samePlan && !previous) {
+      namedSaveProblem = 'El plan ya no está en tus planes guardados.';
+      renderPlanHeader();
+      return false;
+    }
+    const key = previous?.key ?? availablePlanKey(name);
+    const version = samePlan ? draftRevision : planVersion(previous);
+    writingPlan = true;
     syncSaveButton();
     try {
-      const saved = await cloud.savePlan(uid, normalizedPlanName(name), { name, snapshot, expectedRevision, expectedGeneration }, targetGroup);
+      const saved = await storePlanRecord(key, contents, version, uid, targetGroup);
       if (cloudUid !== uid || groupId !== targetGroup) return false;
       if (!saved) {
         if (plan === original) {
-          namedSaveProblem = 'El plan cambió en otro dispositivo. Cargalo o guardá una copia con otro nombre.';
+          namedSaveProblem = uid ? 'El plan cambió en otro dispositivo. Cargalo o guardá una copia con otro nombre.' : 'El plan cambió en otra pestaña. Cargalo o guardá una copia.';
           renderPlanHeader();
         }
         return false;
       }
-      if (plan === original) {
-        plan.savedName = name;
-        draftRevision = cloudVersion(saved);
-        namedSaveProblem = '';
-        savePlan();
-      }
-      rememberCloudPlan(saved, targetGroup);
+      if (plan === original) applySavedPlan(saved);
+      rememberSavedPlan(saved, targetGroup);
       return true;
     } catch {
       if (cloudUid === uid && groupId === targetGroup && plan === original) {
-        namedSaveProblem = 'No se pudo sincronizar. Tu borrador queda en este navegador.';
+        namedSaveProblem = uid ? 'No se pudo sincronizar. Tu borrador queda en este navegador.' : 'No se pudo guardar el plan en este navegador.';
         renderPlanHeader();
       }
       return false;
     } finally {
-      cloudWritePending = false;
+      writingPlan = false;
+      syncSaveButton();
+    }
+  }
+
+  function showHeaderPlanNotice(message, error = false) {
+    const notice = $('header-plan-notice');
+    setText(notice, message);
+    notice.hidden = !message;
+    notice.classList.toggle('error', error);
+    notice.classList.toggle('sr-only', !error);
+  }
+
+  function openPlanNameEditor() {
+    if (!activePlanKey || writingPlan) return;
+    nameEdit = { key: activePlanKey, version: draftRevision };
+    $('topbar').classList.add('renaming-plan');
+    $('current-plan-name').hidden = true;
+    $('rename-plan-form').hidden = false;
+    const input = $('rename-plan-name');
+    input.value = plan.savedName;
+    input.focus();
+    input.select();
+    showHeaderPlanNotice('');
+  }
+
+  function closePlanNameEditor(restoreFocus = false) {
+    nameEdit = null;
+    $('topbar').classList.remove('renaming-plan');
+    $('rename-plan-form').hidden = true;
+    const button = $('current-plan-name');
+    button.hidden = false;
+    if (restoreFocus) button.focus();
+  }
+
+  async function renameActivePlan(event) {
+    event.preventDefault();
+    if (!nameEdit || writingPlan) return;
+    const edit = nameEdit;
+    const uid = cloudUid;
+    const id = groupId;
+    const name = $('rename-plan-name').value.trim();
+    const previous = namedPlans?.find(({ key }) => key === edit.key);
+    if (!name) {
+      showHeaderPlanNotice('Escribí un nombre para el plan.', true);
+      return;
+    }
+    if (!previous || !sameVersion(edit.version, planVersion(previous))) {
+      showHeaderPlanNotice('El plan cambió. Cerrá la edición y volvé a abrirla o cargá el plan guardado.', true);
+      return;
+    }
+    if (previous.name === name) {
+      closePlanNameEditor(true);
+      return;
+    }
+    if (plansWithName(name).some(({ key }) => key !== edit.key)) {
+      showHeaderPlanNotice('Ya existe un plan con ese nombre.', true);
+      return;
+    }
+    writingPlan = true;
+    $('rename-plan-submit').disabled = true;
+    $('rename-plan-cancel').disabled = true;
+    $('rename-plan-name').readOnly = true;
+    syncSaveButton();
+    try {
+      const contents = { ...JSON.parse(previous.snapshot), savedName: name };
+      const saved = await storePlanRecord(edit.key, contents, edit.version, uid, id);
+      if (uid !== cloudUid || id !== groupId) return;
+      if (!saved) {
+        if (nameEdit === edit) showHeaderPlanNotice('El plan cambió. Cerrá la edición y volvé a abrirla.', true);
+        return;
+      }
+      if (activePlanKey === edit.key) {
+        applySavedPlan(saved);
+        $('plan-name').value = name;
+      }
+      rememberSavedPlan(saved, id);
+      if (nameEdit === edit) {
+        closePlanNameEditor(true);
+        showHeaderPlanNotice(`El plan ahora se llama «${name}».`);
+      }
+    } catch {
+      if (nameEdit === edit) showHeaderPlanNotice('No se pudo cambiar el nombre. Volvé a intentar.', true);
+    } finally {
+      writingPlan = false;
+      $('rename-plan-submit').disabled = false;
+      $('rename-plan-cancel').disabled = false;
+      $('rename-plan-name').readOnly = false;
+      syncSaveButton();
+    }
+  }
+
+  function generatePlanName() {
+    const animals = ['Carpincho', 'Zorro', 'Cóndor', 'Puma', 'Colibrí', 'Lechuza', 'Yaguareté', 'Ciervo', 'Hornero', 'Guanaco', 'Quirquincho', 'Tucán', 'Murciélago', 'Liebre', 'Nutria', 'Tatú'];
+    const epithets = ['del Alba', 'de la Luna', 'de Cristal', 'de Ónix', 'de las Brumas', 'de Fuego', 'del Bosque Encantado', 'de las Estrellas', 'del Viento', 'del Eclipse', 'de Plata', 'de la Aurora', 'del Sol Dorado', 'del Umbral', 'de Esmeralda', 'del Trueno'];
+    const names = animals.flatMap((animal) => epithets.map((epithet) => `${animal} ${epithet}`));
+    const used = new Set(namedPlans.map(({ name }) => normalizedPlanName(name)));
+    const available = names.filter((name) => !used.has(normalizedPlanName(name)));
+    if (available.length) return available[Math.floor(Math.random() * available.length)];
+    const base = names[Math.floor(Math.random() * names.length)];
+    let number = 2;
+    while (used.has(normalizedPlanName(`${base} ${number}`))) number++;
+    return `${base} ${number}`;
+  }
+
+  async function createNewPlan() {
+    if (writingPlan || !namedPlans) return;
+    const uid = cloudUid;
+    const id = groupId;
+    const original = plan;
+    const openPlan = namedPlans.find(({ key }) => key === activePlanKey);
+    const dirty = openPlan && openPlan.snapshot !== JSON.stringify(plan);
+    if (dirty) {
+      const saved = await writeNamedPlan(plan.savedName);
+      if (uid !== cloudUid || id !== groupId || plan !== original) return;
+      if (!saved) {
+        showHeaderPlanNotice(namedSaveProblem, true);
+        return;
+      }
+    }
+    if (!namedPlans) return;
+    if (dirty && namedPlans.find(({ key }) => key === activePlanKey)?.snapshot !== JSON.stringify(plan)) {
+      showHeaderPlanNotice('El plan tiene cambios nuevos. Volvé a elegir Nuevo plan para guardarlos.', true);
+      return;
+    }
+    if (!activePlanKey && JSON.stringify(plan) !== JSON.stringify(preset(plan.source))
+      && !window.confirm('Hay cambios en el borrador sin nombre. ¿Querés empezar un plan nuevo sin guardar ese borrador?')) return;
+    const name = generatePlanName();
+    const contents = { price: 0, deposit: 0, count: 1, amounts: {}, splits: {}, parties: [{ id: 1, name: '', weight: 100 }], mode: 'equal', nextId: 2, source: 'blank', savedName: name };
+    const currentDraft = JSON.stringify(plan);
+    writingPlan = true;
+    closePlanNameEditor();
+    syncSaveButton();
+    showHeaderPlanNotice('');
+    try {
+      const saved = await storePlanRecord(availablePlanKey(name), contents, null, uid, id);
+      if (uid !== cloudUid || id !== groupId) return;
+      if (!saved) {
+        showHeaderPlanNotice('Ese nombre ya está en uso. Volvé a elegir Nuevo plan.', true);
+        return;
+      }
+      if (plan === original && JSON.stringify(plan) === currentDraft) {
+        plan = contents;
+        chartPartyId = 0;
+        $('pin-load-error').hidden = true;
+        applySavedPlan(saved);
+        render();
+      }
+      rememberSavedPlan(saved, id);
+      showHeaderPlanNotice(`Creaste «${name}».`);
+    } catch {
+      if (uid === cloudUid && id === groupId) showHeaderPlanNotice('No se pudo crear el plan. Volvé a intentar.', true);
+    } finally {
+      writingPlan = false;
       syncSaveButton();
     }
   }
@@ -924,7 +1130,7 @@
     let scope = 'de este navegador';
     if (groupId) scope = 'para todo el grupo';
     else if (cloudUid) scope = 'de tus planes personales';
-    const active = plan.savedName && savedPlanKey(plan.savedName) === entry.key;
+    const active = activePlanKey === entry.key;
     const draftNote = active ? ' Si hiciste cambios sin guardar, quedan como borrador.' : '';
     setText($('delete-plan-description'), `Se va a eliminar «${entry.name}» ${scope}.${draftNote}`);
     $('confirm-delete-plan').disabled = false;
@@ -961,7 +1167,7 @@
     cancel.disabled = true;
     showDeleteError('');
     try {
-      const removed = uid ? await cloud.deletePlan(uid, normalizedPlanName(entry.name), cloudVersion(entry), id) : deleteBrowserPlan(entry);
+      const removed = uid ? await cloud.deletePlan(uid, planRecordId(entry.key), planVersion(entry), id) : deleteBrowserPlan(entry);
       if (deleteRequest !== request || uid !== cloudUid || id !== groupId) return;
       if (!removed) {
         showDeleteError('El plan cambió. Cancelá y volvé a abrir la confirmación.');
@@ -992,7 +1198,7 @@
     let candidates;
     try {
       const local = browserPlans();
-      candidates = [...local, ...fileImportPlans.filter((record) => !local.some(({ key }) => key === record.key))];
+      candidates = [...local, ...fileImportPlans.filter(({ name }) => !plansWithName(name, local).length)];
     } catch {
       candidates = [...fileImportPlans];
     }
@@ -1002,7 +1208,7 @@
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
       checkbox.value = key;
-      const exists = cloudPlans?.some((entry) => entry.key === key);
+      const exists = plansWithName(name, cloudPlans).length > 0;
       checkbox.disabled = Boolean(exists || !cloudPlans || importingPlans);
       checkbox.checked = !exists && checked.has(key);
       label.append(checkbox, document.createTextNode(exists ? `${name} (ya está en tu cuenta)` : name));
@@ -1032,18 +1238,18 @@
         if (cloudUid !== uid) break;
         try {
           const filePlan = fileImportPlans.find((entry) => entry.key === key);
-          const local = readNamedPlan(key);
+          const local = key.startsWith(savedPlanPrefix) ? readNamedPlan(key) : null;
           const source = local || filePlan;
           if (!source) { failed++; continue; }
           const { name } = source;
-          const snapshot = JSON.stringify({ ...(local ? source.plan : JSON.parse(source.snapshot)), savedName: name });
-          const saved = await cloud.savePlan(uid, normalizedPlanName(name), {
-            name, snapshot, expectedRevision: null, pinned: local ? localStorage.getItem(pinKey(key)) !== null : filePlan.pinned
-          });
+          if (plansWithName(name, cloudPlans).length) { skipped++; continue; }
+          const contents = { ...(local ? source.plan : JSON.parse(source.snapshot)), savedName: name };
+          const pinned = local ? localStorage.getItem(pinKey(key)) !== null : filePlan.pinned;
+          const saved = await storePlanRecord(availablePlanKey(name, cloudPlans), contents, null, uid, null, pinned);
           if (cloudUid !== uid) break;
           if (saved) {
             copied++;
-            rememberCloudPlan(saved);
+            rememberSavedPlan(saved);
           } else skipped++;
         } catch { failed++; }
       }
@@ -1082,7 +1288,7 @@
       const entries = new Map();
       for (const { name, plan, pinned } of plans) {
         if (typeof name !== 'string' || !name.trim() || name.length > 80 || !isPlan(plan)) throw new Error('invalid plan');
-        const key = savedPlanKey(name);
+        const key = `file:${normalizedPlanName(name)}`;
         entries.set(key, { key, name, snapshot: JSON.stringify(plan), pinned: pinned === true });
       }
       fileImportPlans = [...entries.values()];
@@ -1096,14 +1302,17 @@
   function usableCloudPlans(records) {
     return records.flatMap((record) => {
       try {
-        if (typeof record.name !== 'string' || !isPlan(JSON.parse(record.snapshot))) return [];
-        return [{ ...record, key: savedPlanKey(record.name) }];
+        if (typeof record.key !== 'string' || typeof record.name !== 'string' || !isPlan(JSON.parse(record.snapshot))) return [];
+        return [{ ...record, key: savedPlanPrefix + record.key }];
       } catch { return []; }
     });
   }
 
   function resetWorkspaceDraft() {
     draftRevision = undefined;
+    activePlanKey = null;
+    closePlanNameEditor();
+    showHeaderPlanNotice('');
     draftState = 'initial';
     namedSaveProblem = '';
     chartPartyId = 0;
@@ -1854,7 +2063,7 @@
       renderSplit(rowElement.querySelector('[data-split]'), chartRows[index], index);
     });
     const example = plan.source === 'custom-contributions' ? '8 cuotas con aportes fijos' : '6 cuotas iguales';
-    setText($('preset-note'), `Ejemplo de partida · ${example}`);
+    setText($('preset-note'), plan.source === 'blank' ? '' : `Ejemplo de partida · ${example}`);
   }
 
   function update() {
@@ -2017,11 +2226,13 @@
   let groupPlans = null;
   let groupLoadProblem = '';
   let copyingGroupPlan = false;
-  let cloudWritePending = false;
+  let writingPlan = false;
   let importingPlans = false;
   let fileImportPlans = [];
   let draftState = 'initial';
   let draftRevision;
+  let activePlanKey = null;
+  let nameEdit = null;
   let plan = loadPlan();
   let namedPlans = null;
   let namedSaveProblem = '';
@@ -2048,6 +2259,10 @@
   $('even-months').insertAdjacentHTML('afterbegin', icon('auto'));
   $('close-split').innerHTML = icon('close');
   $('close-plans').innerHTML = icon('close');
+  $('new-plan').insertAdjacentHTML('afterbegin', icon('plus'));
+  $('save-current-plan').insertAdjacentHTML('afterbegin', icon('saved'));
+  $('rename-plan-submit').innerHTML = icon('saved');
+  $('rename-plan-cancel').innerHTML = icon('close');
   $('my-plans').insertAdjacentHTML('afterbegin', icon('folder'));
   function openPlans() {
     $('plan-name').value = plan.savedName ?? '';
@@ -2057,6 +2272,14 @@
     $('plans-dialog').showModal();
   }
   $('my-plans').addEventListener('click', openPlans);
+  $('new-plan').addEventListener('click', createNewPlan);
+  $('current-plan-name').addEventListener('click', openPlanNameEditor);
+  $('rename-plan-form').addEventListener('submit', renameActivePlan);
+  $('rename-plan-cancel').addEventListener('click', () => closePlanNameEditor(true));
+  $('rename-plan-name').addEventListener('input', () => showHeaderPlanNotice(''));
+  $('rename-plan-name').addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !$('rename-plan-cancel').disabled) closePlanNameEditor(true);
+  });
   $('cloud-sign-in').addEventListener('click', async (event) => {
     const button = event.currentTarget;
     button.disabled = true;
@@ -2139,10 +2362,11 @@
     syncGroupCopyButton();
     try {
       const { name, snapshot } = source;
-      const saved = await cloud.savePlan(uid, normalizedPlanName(name), { name, snapshot, expectedRevision: null }, id);
+      const saved = plansWithName(name, groupPlans).length ? null
+        : await storePlanRecord(availablePlanKey(name, groupPlans), { ...JSON.parse(snapshot), savedName: name }, null, uid, id);
       if (uid !== cloudUid || id !== groupId) return;
       if (saved) {
-        rememberCloudPlan(saved, id);
+        rememberSavedPlan(saved, id);
         showGroupStatus(`Copiaste «${name}» al grupo.`);
       } else showGroupStatus(`El grupo ya tiene un plan llamado «${name}».`, true);
     } catch {
@@ -2225,7 +2449,7 @@
       try {
         if (uid) {
           pin.disabled = true;
-          await cloud.pinPlan(uid, normalizedPlanName(entry.name), !entry.pinned, id);
+          await cloud.pinPlan(uid, planRecordId(entry.key), !entry.pinned, id);
           if (uid !== cloudUid || id !== groupId) return;
         } else if (entry.pinned) localStorage.removeItem(pinKey(key));
         else localStorage.setItem(pinKey(key), '1');
@@ -2376,6 +2600,9 @@
     plan = preset(event.target.value);
     chartPartyId = 0;
     draftRevision = undefined;
+    activePlanKey = null;
+    closePlanNameEditor();
+    showHeaderPlanNotice('');
     namedSaveProblem = '';
     $('pin-load-error').hidden = true;
     event.target.value = '';
@@ -2462,7 +2689,7 @@
   refreshNamedPlans();
   enableCloudPlans();
   window.setInterval(() => {
-    if (plan.savedName && !document.querySelector('dialog[open]')) writeNamedPlan(plan.savedName, true);
+    if (activePlanKey && $('rename-plan-form').hidden && !document.querySelector('dialog[open]')) writeNamedPlan(plan.savedName, true);
   }, AUTOSAVE_INTERVAL_MS);
 })();
 </script>

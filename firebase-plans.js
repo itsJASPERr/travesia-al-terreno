@@ -43,7 +43,7 @@ export function connectFirebase(config) {
       return onSnapshot(collectionFor(uid, groupId), { includeMetadataChanges: true }, (snapshot) => {
         onChange(snapshot.docs.map((plan) => {
           const { name, state, revision, pinned, updatedAt, generation = null } = plan.data({ serverTimestamps: 'estimate' });
-          return { name, snapshot: state, revision, generation, pinned, savedAt: updatedAt?.toMillis() ?? 0 };
+          return { key: decodeURIComponent(plan.id.slice('plan-'.length)), name, snapshot: state, revision, generation, pinned, savedAt: updatedAt?.toMillis() ?? 0 };
         }), !snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites);
       }, onError);
     },

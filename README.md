@@ -2,7 +2,9 @@
 
 Abrí [Travesía al Terreno](https://itsjasperr.github.io/travesia-al-terreno/) para planificar el precio del terreno, la seña, las cuotas y el aporte de cada parte. Los dos planes iniciales usan datos ficticios. Podés seguir trabajando con los planes guardados en tu navegador o ingresar con Google en **Mis planes** para guardarlos en tu cuenta.
 
-Usá **Guardar** en el encabezado para guardar el plan actual. Si todavía no tiene nombre, elegilo en **Mis planes**. El borrador se guarda a medida que editás y el autoguardado del plan con nombre se ejecuta cada 30 segundos. El ícono junto al nombre muestra el estado y permite consultar el último guardado. Para volver a un plan, elegí **Cargar** junto a su nombre.
+Usá **Espacio de trabajo** para cambiar entre tus planes personales y los de tus grupos. Elegí el plan en el selector **Plan** o hacé clic en su título en **Mis planes**.
+
+Usá **Guardar** en el encabezado para guardar el plan actual. Si el borrador todavía no tiene nombre, se abre un cuadro para nombrarlo. El botón junto al selector **Plan** guarda una copia con otro nombre. El borrador se guarda a medida que editás y el autoguardado del plan con nombre se ejecuta cada 30 segundos.
 
 Hacé clic en el nombre de un plan guardado en el encabezado para cambiarlo. Confirmá con Enter o el botón de guardar el nombre. El plan conserva sus datos y su acceso fijado. **Nuevo plan** crea un plan vacío en el espacio que estés usando y le pone un nombre inspirado en un animal fantástico.
 
@@ -18,7 +20,7 @@ Para traer planes de otro navegador, elegí **Exportar planes locales** en el na
 
 ## Grupos y planes compartidos
 
-Abrí **Grupos** en la navegación principal e ingresá con Google. Elegí **Crear grupo** o seleccioná uno existente. Usá **Invitar** y **Miembros** para dar o quitar acceso por correo. El grupo aparece cuando la otra persona entra con esa cuenta de Google.
+Abrí **Grupos** desde el menú e ingresá con Google. Elegí **Crear grupo** o seleccioná uno existente. Usá **Invitar** y **Miembros** para dar o quitar acceso por correo. El grupo aparece cuando la otra persona entra con esa cuenta de Google.
 
 En **Planes**, podés abrir, crear o fijar un plan compartido, o elegir **Copiar plan personal**. La copia conserva el plan personal y se omite si el grupo ya tiene un plan con ese nombre. El nombre del grupo aparece en el encabezado cuando editás un plan compartido. **Planificador** vuelve al plan que estabas editando y **Mis planes personales** vuelve a tu espacio personal.
 

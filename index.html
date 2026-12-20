@@ -36,15 +36,15 @@
   h2 { font-size: 1.65rem; letter-spacing: -.045em; line-height: 1.15; }
   .wrap { width: min(1240px, calc(100% - 88px)); margin-inline: auto; }
   .site-header { position: sticky; top: 0; z-index: 3; background: var(--paper); border-bottom: 1px solid #e3e4da; }
-  .topbar { min-height: 53px; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 7px 14px; padding-block: 5px; }
-  .topbar[data-section="groups"] { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .topbar { min-height: 53px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 7px 12px; padding-block: 5px; }
+  .topbar[data-section="groups"] { grid-template-columns: minmax(0, 1fr) auto; }
+  .header-start { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .brand { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: .87rem; }
   .brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--pine); color: #e9efce; }
   .header-plan { display: flex; align-items: center; gap: 6px; min-width: 0; padding-left: 13px; border-left: 1px solid #dbded2; }
   .header-label { color: var(--muted); font-size: .73rem; white-space: nowrap; }
   .header-plan-context { min-width: 0; }
   #current-plan-group { display: block; max-width: 100%; padding: 0; border: 0; background: none; color: var(--muted); font-size: .71rem; text-align: left; }
-  #current-plan-group:hover { text-decoration: underline; }
   #current-plan-name, #current-plan-group { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #current-plan-name { display: block; max-width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: .9rem; font-weight: 700; text-align: left; }
   #current-plan-name:not(:disabled) { cursor: pointer; }
@@ -55,7 +55,16 @@
   .rename-plan-form .icon-button { flex-shrink: 0; width: 27px; height: 32px; }
   .header-plan-notice { margin-bottom: 4px; overflow-wrap: anywhere; }
   .header-actions { display: flex; align-items: center; gap: 6px; }
-  .main-navigation { display: flex; align-items: center; gap: 4px; }
+  .navigation-menu { position: relative; flex: none; }
+  .navigation-menu summary { width: 36px; height: 36px; list-style: none; cursor: pointer; }
+  .navigation-menu summary::-webkit-details-marker { display: none; }
+  .navigation-menu[open] summary { background: var(--pale); color: var(--pine); }
+  .main-navigation {
+    position: absolute; top: calc(100% + 6px); left: 0; z-index: 7; min-width: 166px;
+    display: grid; gap: 4px; padding: 5px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--card); box-shadow: 0 8px 20px #26372521;
+  }
+  .navigation-menu:not([open]) .main-navigation { display: none; }
   .main-navigation a {
     display: inline-flex; align-items: center; gap: 6px; min-height: 35px; padding: 5px 9px; border-radius: 8px;
     color: var(--muted); text-decoration: none; font-size: .82rem; font-weight: 650; white-space: nowrap;
@@ -83,6 +92,17 @@
   .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
   .intro { display: flex; align-items: end; justify-content: space-between; gap: 25px; padding: 43px 0 27px; }
   .intro p { color: var(--muted); margin-top: 12px; font-size: 1rem; }
+  .planner-context {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: 13px;
+    margin-top: 17px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line);
+    border-radius: 13px;
+  }
+  .planner-context-label { display: flex; align-items: center; gap: 6px; }
+  .planner-context-label .icon { width: 15px; height: 15px; color: var(--green); }
+  .planner-space-selector .field { background: var(--pale); border-color: #c9d7c8; color: var(--pine); }
+  .planner-plan-controls { display: flex; align-items: center; gap: 6px; }
+  .planner-plan-controls .icon-button { flex: none; width: 42px; height: 42px; border: 1px solid var(--line); }
+  .planner-context + .intro { padding-top: 25px; }
   .preset { flex: 0 0 207px; }
   .field-label { display: block; font-size: .8rem; font-weight: 650; margin-bottom: 6px; }
   .preset select { width: 100%; padding: 9px 12px; border: 1px solid #dadfd3; border-radius: 9px; background: var(--card); font-size: .87rem; }
@@ -339,8 +359,23 @@
   .saved-plans { list-style: none; padding: 0; margin: 0; max-height: 240px; overflow-y: auto; }
   .saved-plans li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; }
   .saved-plans li + li { border-top: 1px solid var(--line); }
-  .saved-plans span { overflow-wrap: anywhere; }
   .saved-plan-actions { display: flex; flex-shrink: 0; gap: 5px; }
+  .saved-plan-title {
+    display: block; flex: 1; align-self: stretch; min-width: 0; max-width: 100%; padding: 5px 0; border: 0;
+    background: none; color: var(--ink); font-weight: 660; text-align: left; overflow-wrap: anywhere;
+  }
+  .saved-plan-title:hover, .saved-plan-title:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+  .saved-plan-title[aria-current="true"] { color: var(--green); }
+  .group-plan-detail .saved-plan-title { padding: 0; }
+  .plan-action-icon { position: relative; width: 36px; flex: none; }
+  .plan-action-icon[aria-pressed="true"] { color: var(--green); background: var(--pale); }
+  .plan-action-icon.delete-plan-button { color: var(--error); }
+  .plan-action-icon[data-tooltip]::after {
+    position: absolute; z-index: 2; top: 50%; right: calc(100% + 5px); transform: translateY(-50%);
+    display: none; content: attr(data-tooltip); pointer-events: none; padding: 4px 7px; border-radius: 6px;
+    color: var(--card); background: var(--pine); font-size: .74rem; font-weight: 600; white-space: nowrap;
+  }
+  .plan-action-icon[data-tooltip]:hover::after, .plan-action-icon[data-tooltip]:focus-visible::after { display: block; }
   .delete-plan-button { color: var(--error); }
   .delete-plan-button.primary { color: white; background: var(--error); border-color: var(--error); }
   .error { color: var(--error); }
@@ -353,11 +388,6 @@
     th:first-child, td:first-child { padding-left: 17px; }
     th:last-child, td:last-child { padding-right: 17px; }
     td, tbody th, thead th { padding-inline: 7px; }
-  }
-  @media (max-width: 960px) {
-    .topbar { grid-template-columns: auto minmax(0, 1fr) auto; }
-    .topbar .main-navigation { grid-column: 1 / -1; grid-row: 2; }
-    .topbar[data-section="groups"] { grid-template-columns: minmax(0, 1fr) auto; }
   }
   @media (max-width: 760px) {
     .topbar { column-gap: 8px; }
@@ -388,7 +418,8 @@
     .wrap { width: calc(100% - 26px); }
     .header-actions .button { padding-inline: 7px; }
     #new-plan .header-action-label { display: none; }
-    .topbar.renaming-plan .header-plan { grid-column: 1 / -1; grid-row: 3; }
+    .topbar:not([data-section="groups"]) .header-start .brand { display: none; }
+    .topbar.renaming-plan .header-plan { grid-column: 1 / -1; grid-row: 2; }
     .topbar.renaming-plan .header-plan-context { flex: 1; }
     .topbar.renaming-plan .header-actions { grid-column: 3; grid-row: 1; }
     .group-plan-list li, .group-member-list li { padding: 7px; }
@@ -418,6 +449,9 @@
     th:first-child, td:first-child { padding-left: 12px; }
     th:last-child, td:last-child { padding-right: 12px; }
   }
+  @media (max-width: 530px) {
+    .planner-context { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  }
   @media (max-width: 360px) {
     #save-current-plan .header-action-label { display: none; }
     #save-current-plan > .icon { display: block; }
@@ -426,8 +460,10 @@
     #my-plans .header-action-label { display: none; }
   }
   @media (pointer: coarse) {
-    .main-navigation a, .group-section-nav button, .groups-view .button, .groups-view .icon-button { min-height: 44px; }
+    .navigation-menu summary, .main-navigation a, .group-section-nav button, .groups-view .button, .groups-view .icon-button { min-height: 44px; }
+    .navigation-menu summary { width: 44px; }
     .group-row-actions .icon-button, .group-inline-actions .icon-button { width: 44px; }
+    .saved-plan-actions .icon-button, .planner-plan-controls .icon-button { width: 44px; }
     .button, .split-button, .icon-button:not(.auto-button), .party-controls button { min-height: 42px; }
     .count-step { width: 32px; height: 42px; }
     .field, select, .party-name { font-size: 16px; }
@@ -439,11 +475,16 @@
 <body>
 <header class="site-header" id="site-header" data-section="planner">
   <div class="wrap topbar" id="topbar">
-    <div class="brand" aria-label="Travesía al Terreno"><span class="brand-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5-9-5Z M3 13l9 5 9-5 M3 17l9 5 9-5"/></svg></span><span class="brand-name">Travesía al Terreno</span></div>
-    <nav class="main-navigation" aria-label="Navegación principal">
-      <a href="#planificador" id="nav-planner" aria-current="page">Planificador</a>
-      <a href="#grupos" id="nav-groups">Grupos</a>
-    </nav>
+    <div class="header-start">
+      <details class="navigation-menu" id="navigation-menu">
+        <summary class="icon-button" id="navigation-trigger" aria-label="Menú de navegación" title="Menú"></summary>
+        <nav class="main-navigation" aria-label="Navegación principal">
+          <a href="#planificador" id="nav-planner" aria-current="page">Planificador</a>
+          <a href="#grupos" id="nav-groups">Grupos</a>
+        </nav>
+      </details>
+      <div class="brand" aria-label="Travesía al Terreno"><span class="brand-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5-9-5Z M3 13l9 5 9-5 M3 17l9 5 9-5"/></svg></span><span class="brand-name">Travesía al Terreno</span></div>
+    </div>
     <div class="header-plan" id="header-plan" role="group" aria-label="Plan actual">
       <span class="header-label" aria-hidden="true">Plan actual</span>
       <div class="header-plan-context">
@@ -453,7 +494,7 @@
           <button class="icon-button" id="rename-plan-submit" type="submit" aria-label="Guardar el nombre" title="Guardar el nombre"></button>
           <button class="icon-button" id="rename-plan-cancel" type="button" aria-label="Cancelar edición del nombre" title="Cancelar edición"></button>
         </form>
-        <button id="current-plan-group" type="button" aria-live="polite" hidden></button>
+        <span id="current-plan-group" aria-live="polite" hidden></span>
       </div>
       <div class="save-state" id="save-state">
         <button class="icon-button" type="button" id="save-state-icon" aria-label="Estado de guardado" aria-describedby="save-tooltip" aria-controls="save-tooltip" aria-expanded="false"></button>
@@ -490,6 +531,23 @@
   </section>
 </main>
 <main class="wrap" id="planner-view">
+  <section class="planner-context" aria-label="Espacio y plan">
+    <div class="planner-space-selector">
+      <label class="field-label planner-context-label" for="planner-space">Espacio de trabajo</label>
+      <select class="field" id="planner-space">
+        <option value="">Mis planes personales</option>
+      </select>
+    </div>
+    <div>
+      <label class="field-label planner-context-label" for="planner-plan">Plan</label>
+      <div class="planner-plan-controls">
+        <select class="field" id="planner-plan" disabled>
+          <option value="">Borrador sin nombre</option>
+        </select>
+        <button class="icon-button plan-action-icon" id="planner-copy-plan" type="button" aria-label="Guardar una copia" data-tooltip="Guardar una copia" aria-haspopup="dialog" hidden></button>
+      </div>
+    </div>
+  </section>
   <div class="intro">
     <div>
       <h1>Planificador de pagos</h1>
@@ -682,10 +740,6 @@
       <button class="button" type="button" id="cloud-sign-in">Ingresar con Google</button>
       <button class="button" type="button" id="cloud-sign-out" hidden>Cerrar sesión</button>
     </div>
-    <div class="group-plan-tools" id="plan-scope-tools" hidden>
-      <button class="button" type="button" id="plan-open-group">Abrir grupo</button>
-      <button class="button" type="button" id="plan-open-personal">Mis planes personales</button>
-    </div>
     <details class="plan-import" id="plan-import" hidden>
       <summary>Importar planes de este navegador</summary>
       <p class="help">Elegí qué planes querés copiar a tu cuenta. Las copias locales se conservan.</p>
@@ -696,19 +750,28 @@
       </form>
       <p class="help" id="plan-import-status" role="status"></p>
     </details>
+    <section class="plan-library" aria-label="Planes guardados">
+      <button class="button" type="button" id="export-browser-plans" hidden>Exportar planes locales</button>
+      <p class="help" id="saved-plans-empty">Todavía no guardaste ningún plan.</p>
+      <ul class="saved-plans" id="saved-plans"></ul>
+      <p class="help" id="named-plan-status" role="status" hidden></p>
+    </section>
+  </div>
+</dialog>
+<dialog id="save-plan-dialog" aria-labelledby="save-plan-title">
+  <div class="pad">
+    <div class="dialog-head">
+      <h2 id="save-plan-title">Guardar plan</h2>
+      <button class="icon-button" type="button" id="close-save-plan" aria-label="Cerrar"></button>
+    </div>
     <form id="plan-save-form" class="plan-save-form">
       <label class="field-label" for="plan-name">Nombre del plan</label>
       <div class="plan-save-row">
         <input class="field" id="plan-name" maxlength="80" autocomplete="off" autofocus required>
         <button class="button primary" id="save-named-plan" type="submit">Guardar plan</button>
       </div>
-      <p class="help" id="named-plan-status" role="status" hidden></p>
+      <p class="help error" id="save-plan-error" role="status" hidden></p>
     </form>
-    <section class="plan-library" aria-label="Planes guardados">
-      <button class="button" type="button" id="export-browser-plans" hidden>Exportar planes locales</button>
-      <p class="help" id="saved-plans-empty">Todavía no guardaste ningún plan.</p>
-      <ul class="saved-plans" id="saved-plans"></ul>
-    </section>
   </div>
 </dialog>
 <dialog id="delete-plan-dialog" aria-labelledby="delete-plan-title" aria-describedby="delete-plan-description">
@@ -771,6 +834,7 @@
   };
 
   const paths = {
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     people: '<circle cx="9" cy="7" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-16a3 3 0 0 1 0 6m2 4a4 4 0 0 1 3 4v2"/>',
     planner: '<path d="M4 19h16M7 15v-3m5 3V8m5 7v-5"/>',
@@ -866,8 +930,10 @@
     const group = groups.find((entry) => entry.id === groupId);
     currentGroup.hidden = !group;
     setText(currentGroup, group?.name ?? '');
-    currentGroup.title = group ? 'Abrir grupo ' + group.name : '';
-    currentGroup.setAttribute('aria-label', currentGroup.title);
+    $('planner-space').value = groupId ?? '';
+    $('planner-plan').value = currentKey ?? '';
+    $('planner-plan').options[0].disabled = Boolean(currentKey);
+    $('planner-copy-plan').hidden = !currentKey;
     const messages = { saved: 'Borrador guardado', error: 'No se pudo guardar el borrador', initial: 'Guardado automático activado' };
     const draftMessage = messages[draftState];
     setText($('autosave-status'), draftMessage);
@@ -908,13 +974,21 @@
     output.classList.toggle('error', error);
   }
 
+  function showSavePlanError(message) {
+    const notice = $('save-plan-error');
+    setText(notice, message);
+    notice.hidden = !message;
+  }
+
   function syncSaveButton() {
     const name = $('plan-name').value.trim();
     const button = $('save-named-plan');
     button.disabled = !name || !namedPlans || writingPlan;
     const alreadySaved = plansWithName(name).length > 0;
-    setText(button, alreadySaved ? 'Actualizar plan' : 'Guardar plan');
+    setText(button, savingCopy ? 'Guardar copia' : alreadySaved ? 'Actualizar plan' : 'Guardar plan');
     $('new-plan').disabled = !namedPlans || writingPlan;
+    $('save-current-plan').disabled = !namedPlans || writingPlan;
+    $('planner-copy-plan').disabled = !namedPlans || writingPlan;
     $('group-new-plan').disabled = !plansForGroup(selectedGroupId) || writingPlan;
   }
 
@@ -950,33 +1024,19 @@
       namedPlans = null;
     }
     if (!cloudUid && namedPlans) reconcileLoadedPlan(namedPlans, previous);
+    const selector = $('planner-plan');
+    const placeholder = cloudUid && !namedPlans ? 'Cargando los planes…' : 'Borrador sin nombre';
+    selector.replaceChildren(new Option(placeholder, ''), ...(namedPlans ?? []).map(({ name, key }) => new Option(name, key)));
+    selector.disabled = !namedPlans?.length;
     empty.hidden = Boolean(namedPlans?.length);
     $('export-browser-plans').hidden = Boolean(cloudUid || !namedPlans?.length);
     const problem = groupId ? groupLibraries.get(groupId)?.problem : cloudLoadProblem;
     const emptyMessage = groupId ? 'Todavía no hay planes en este grupo.' : 'Todavía no guardaste ningún plan.';
     setText(empty, namedPlans ? emptyMessage : cloudUid ? (problem || 'Cargando los planes…') : 'No se pudo acceder a los planes en este navegador.');
     const canDelete = !groupId || groups.some((group) => group.id === groupId && group.ownerUid === cloudUid);
-    list.replaceChildren(...(namedPlans ?? []).map(({ key, name, pinned }) => {
+    list.replaceChildren(...(namedPlans ?? []).map((entry) => {
       const item = document.createElement('li');
-      const label = document.createElement('span');
-      label.textContent = name;
-      const actions = document.createElement('div');
-      actions.className = 'saved-plan-actions';
-      const pin = planButton(pinned ? 'Desfijar' : 'Fijar');
-      pin.dataset.pinPlan = key;
-      pin.setAttribute('aria-label', `${pin.textContent} el plan ${name}`);
-      const load = planButton('Cargar');
-      load.dataset.planKey = key;
-      load.setAttribute('aria-label', `Cargar el plan ${name}`);
-      actions.append(pin, load);
-      if (canDelete) {
-        const remove = planButton('Eliminar');
-        remove.classList.add('delete-plan-button');
-        remove.dataset.deletePlan = key;
-        remove.setAttribute('aria-label', `Eliminar el plan ${name}`);
-        actions.append(remove);
-      }
-      item.append(label, actions);
+      item.append(planTitle(entry, entry.key === activePlanKey), planRowActions(entry, canDelete, 'saved-plan-actions'));
       return item;
     }));
     const pinned = (namedPlans ?? []).filter((entry) => entry.pinned);
@@ -1001,6 +1061,40 @@
     button.className = 'button';
     button.type = 'button';
     button.textContent = text;
+    return button;
+  }
+
+  function planTitle({ key, name }, active) {
+    const button = planButton(name);
+    button.className = 'saved-plan-title';
+    button.dataset.planKey = key;
+    button.setAttribute('aria-label', 'Abrir el plan ' + name);
+    if (active) button.setAttribute('aria-current', 'true');
+    return button;
+  }
+
+  function planRowActions({ key, name, pinned }, canDelete, className) {
+    const actions = document.createElement('div');
+    actions.className = className;
+    const pin = planActionIcon(pinned ? 'Desfijar' : 'Fijar', name, 'pin');
+    pin.dataset.pinPlan = key;
+    pin.setAttribute('aria-pressed', String(pinned));
+    actions.append(pin);
+    if (canDelete) {
+      const remove = planActionIcon('Eliminar', name, 'trash');
+      remove.classList.add('delete-plan-button');
+      remove.dataset.deletePlan = key;
+      actions.append(remove);
+    }
+    return actions;
+  }
+
+  function planActionIcon(label, name, iconName) {
+    const button = planButton('');
+    button.className = 'icon-button plan-action-icon';
+    button.dataset.tooltip = label;
+    button.setAttribute('aria-label', label + ' el plan ' + name);
+    button.innerHTML = icon(iconName);
     return button;
   }
 
@@ -1110,7 +1204,7 @@
     savePlan();
   }
 
-  async function writeNamedPlan(name, automatic = false) {
+  async function writeNamedPlan(name, automatic = false, copy = false) {
     if (writingPlan) return false;
     const uid = cloudUid;
     const targetGroup = groupId;
@@ -1120,8 +1214,12 @@
       renderPlanHeader();
       return false;
     }
-    const samePlan = activePlanKey && normalizedPlanName(plan.savedName) === normalizedPlanName(name);
+    const samePlan = !copy && activePlanKey && normalizedPlanName(plan.savedName) === normalizedPlanName(name);
     const matches = samePlan ? namedPlans.filter(({ key }) => key === activePlanKey) : plansWithName(name);
+    if (copy && matches.length) {
+      namedSaveProblem = 'Ya existe un plan con ese nombre. Elegí otro para la copia.';
+      return false;
+    }
     if (matches.length > 1) {
       namedSaveProblem = 'Hay más de un plan con ese nombre. Elegí otro nombre o cargá el plan que querés guardar.';
       renderPlanHeader();
@@ -1540,6 +1638,7 @@
     $('plan-name').value = plan.savedName ?? '';
     $('pin-load-error').hidden = true;
     if ($('split-dialog').open) $('split-dialog').close();
+    if ($('save-plan-dialog').open) $('save-plan-dialog').close();
     deleteRequest = null;
     if ($('delete-plan-dialog').open) $('delete-plan-dialog').close();
     showNamedPlanStatus('');
@@ -1619,20 +1718,18 @@
     const records = library?.plans;
     const owner = group.ownerUid === cloudUid;
     const list = $('group-plan-list');
-    const ownerDelete = (record) => owner ? '<button type="button" class="icon-button delete-plan-button" data-delete-plan="' +
-      safe(record.key) + '" title="Eliminar" aria-label="Eliminar el plan ' + safe(record.name) + '">' + icon('trash') + '</button>' : '';
     const focus = list.contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') : null;
-    list.innerHTML = [...(records ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'es-AR')).map((record) => {
+    list.replaceChildren(...[...(records ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'es-AR')).map((record) => {
       const contents = JSON.parse(record.snapshot);
       const detail = (contents.count === 1 ? '1 cuota' : contents.count + ' cuotas') + ' · ' + money(contents.price);
-      const pinLabel = record.pinned ? 'Desfijar' : 'Fijar';
-      return '<li><div class="group-plan-detail"><span class="group-item-icon">' + icon('file') + '</span><div><strong>' +
-        safe(record.name) + '</strong><p class="help">' + detail + '</p></div></div><div class="group-row-actions">' +
-        '<button type="button" class="icon-button" data-pin-plan="' + safe(record.key) + '" aria-label="' + pinLabel +
-        ' el plan ' + safe(record.name) + '" title="' + pinLabel + '" aria-pressed="' + record.pinned + '">' + icon('pin') + '</button>' +
-        ownerDelete(record) + '<button type="button" class="button" data-plan-key="' + safe(record.key) +
-        '" aria-label="Abrir ' + safe(record.name) + '">Abrir</button></div></li>';
-    }).join('');
+      const item = document.createElement('li');
+      const label = document.createElement('div');
+      label.className = 'group-plan-detail';
+      label.innerHTML = '<span class="group-item-icon">' + icon('file') + '</span><div><p class="help">' + detail + '</p></div>';
+      label.lastElementChild.prepend(planTitle(record, group.id === groupId && record.key === activePlanKey));
+      item.append(label, planRowActions(record, owner, 'group-row-actions'));
+      return item;
+    }));
     if (focus) Array.from(list.querySelectorAll('button')).find((button) => button.getAttribute('aria-label') === focus)?.focus({ preventScroll: true });
     const empty = $('group-plans-empty');
     empty.hidden = Boolean(records?.length);
@@ -1644,12 +1741,20 @@
 
   function refreshGroups() {
     const active = groups.find(({ id }) => id === groupId);
+    const sorted = [...groups].sort((a, b) => a.name.localeCompare(b.name, 'es-AR'));
+    const workspace = $('planner-space');
+    workspace.replaceChildren(new Option('Mis planes personales', ''));
+    if (sorted.length) {
+      const grouped = document.createElement('optgroup');
+      grouped.label = 'Mis grupos';
+      grouped.append(...sorted.map(({ id, name }) => new Option(name, id)));
+      workspace.append(grouped);
+    }
     const description = active ? 'Los cambios en estos planes se comparten con el grupo.'
       : cloudUid ? 'Tus planes personales se sincronizan con tu cuenta.'
-      : 'Guardá una copia del plan actual para volver a cargarla en este navegador.';
+      : 'Abrí los planes guardados en este navegador.';
     setText($('plans-title'), active ? 'Planes del grupo' : 'Mis planes');
     setText($('plans-description'), description);
-    $('plan-scope-tools').hidden = !active;
     renderPlanHeader();
     $('groups-header-account').hidden = !showingGroups || !cloudUid;
     if (!showingGroups) return;
@@ -1657,7 +1762,6 @@
     $('group-workspace').hidden = !cloudUid;
     if (!cloudUid) return;
 
-    const sorted = [...groups].sort((a, b) => a.name.localeCompare(b.name, 'es-AR'));
     const requestedGroup = readRoute().group;
     const group = requestedGroup ? sorted.find(({ id }) => id === requestedGroup)
       : sorted.find(({ id }) => id === selectedGroupId) ?? sorted[0];
@@ -1902,6 +2006,7 @@
       hideSaveTooltip();
       window.scrollTo(0, 0);
     }
+    $('navigation-menu').open = false;
     if (groupsPage) {
       if (pendingEditorRoute?.foreground) pendingEditorRoute = null;
       if (route.group && selectedGroupId !== route.group) {
@@ -1932,13 +2037,7 @@
     pendingEditorRoute = null;
     writeRoute(editorRoute());
     renderNavigation();
-    $('nav-planner').focus();
-  }
-
-  function openActiveGroupPage() {
-    writeRoute({ page: 'grupos', group: groupId });
-    renderNavigation();
-    $('nav-groups').focus();
+    ($('planner-plan').disabled ? $('planner-space') : $('planner-plan')).focus();
   }
 
   function applyCloudAccount(user) {
@@ -2821,6 +2920,7 @@
   const groupLibraries = new Map();
   let copyingGroupPlan = false;
   let writingPlan = false;
+  let savingCopy = false;
   let importingPlans = false;
   let fileImportPlans = [];
   let draftState = 'initial';
@@ -2853,6 +2953,11 @@
   $('even-months').insertAdjacentHTML('afterbegin', icon('auto'));
   $('close-split').innerHTML = icon('close');
   $('close-plans').innerHTML = icon('close');
+  $('close-save-plan').innerHTML = icon('close');
+  $('navigation-trigger').innerHTML = icon('menu');
+  $('planner-copy-plan').innerHTML = icon('copy');
+  $('planner-space').labels[0].insertAdjacentHTML('afterbegin', icon('people'));
+  $('planner-plan').labels[0].insertAdjacentHTML('afterbegin', icon('file'));
   $('new-plan').insertAdjacentHTML('afterbegin', icon('plus'));
   $('save-current-plan').insertAdjacentHTML('afterbegin', icon('saved'));
   $('rename-plan-submit').innerHTML = icon('saved');
@@ -2864,15 +2969,45 @@
   })) $(id).insertAdjacentHTML('afterbegin', icon(name));
   for (const id of ['group-create-cancel', 'group-copy-cancel', 'group-invite-cancel']) $(id).innerHTML = icon('close');
   function openPlans() {
-    $('plan-name').value = plan.savedName ?? '';
     showNamedPlanStatus('');
     refreshNamedPlans();
     refreshImportList();
     $('plans-dialog').showModal();
   }
+  function openSavePlanDialog(copy = false) {
+    if (!namedPlans || writingPlan) return;
+    savingCopy = copy;
+    const label = copy ? 'Guardar una copia' : 'Guardar plan';
+    const copyName = copy ? plan.savedName.slice(0, 72) + ' (copia)' : '';
+    $('plan-name').value = copyName && !plansWithName(copyName).length ? copyName : generatePlanName(namedPlans);
+    setText($('save-plan-title'), label);
+    showSavePlanError('');
+    syncSaveButton();
+    $('save-plan-dialog').showModal();
+    $('plan-name').select();
+  }
   $('my-plans').addEventListener('click', openPlans);
   $('new-plan').addEventListener('click', () => createNewPlan());
-  $('current-plan-group').addEventListener('click', openActiveGroupPage);
+  $('planner-copy-plan').addEventListener('click', () => openSavePlanDialog(true));
+  $('planner-space').addEventListener('change', (event) => {
+    const id = event.target.value || null;
+    if (id && !groups.some((group) => group.id === id)) {
+      event.target.value = groupId ?? '';
+      return;
+    }
+    if (id === groupId) return;
+    switchGroup(id);
+    rememberEditorRoute(true);
+  });
+  $('planner-plan').addEventListener('change', (event) => {
+    const key = event.target.value;
+    if (!key || key === activePlanKey) return;
+    if (loadNamedPlan(key)) rememberEditorRoute(true);
+    else {
+      refreshNamedPlans();
+      showHeaderPlanNotice('No se pudo abrir ese plan.', true);
+    }
+  });
   $('current-plan-name').addEventListener('click', openPlanNameEditor);
   $('rename-plan-form').addEventListener('submit', renameActivePlan);
   $('rename-plan-cancel').addEventListener('click', () => closePlanNameEditor(true));
@@ -2914,7 +3049,7 @@
     switchGroup(null);
     writeRoute(editorRoute(), true);
     renderNavigation();
-    $('nav-planner').focus();
+    $('planner-space').focus();
   });
   window.addEventListener('hashchange', renderNavigation);
   window.addEventListener('popstate', renderNavigation);
@@ -2929,14 +3064,12 @@
     switchGroup(null);
     openPlannerPage();
   });
-  $('plan-open-group').addEventListener('click', () => {
-    $('plans-dialog').close();
-    openActiveGroupPage();
-  });
-  $('plan-open-personal').addEventListener('click', () => {
-    switchGroup(null);
-    rememberEditorRoute(true);
-  });
+  for (const id of ['nav-planner', 'nav-groups']) {
+    $(id).addEventListener('click', () => {
+      $('navigation-menu').open = false;
+      $('navigation-trigger').focus();
+    });
+  }
   $('group-plans-tab').addEventListener('click', () => setGroupTab('plans'));
   $('group-members-tab').addEventListener('click', () => setGroupTab('members'));
   $('group-new-plan').addEventListener('click', () => createNewPlan(selectedGroupId, true));
@@ -3060,7 +3193,7 @@
   $('export-browser-plans').addEventListener('click', exportBrowserPlans);
   $('save-current-plan').addEventListener('click', () => {
     if (plan.savedName) writeNamedPlan(plan.savedName);
-    else openPlans();
+    else openSavePlanDialog();
   });
   $('save-state').addEventListener('pointerenter', (event) => {
     if (event.pointerType !== 'touch') showSaveTooltip();
@@ -3079,14 +3212,21 @@
   });
   document.addEventListener('pointerdown', (event) => {
     if (!$('save-tooltip').hidden && !$('save-state').contains(event.target)) hideSaveTooltip();
+    if ($('navigation-menu').open && !$('navigation-menu').contains(event.target)) $('navigation-menu').open = false;
   });
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !$('save-tooltip').hidden) hideSaveTooltip();
+    if (event.key !== 'Escape') return;
+    if (!$('save-tooltip').hidden) hideSaveTooltip();
+    if ($('navigation-menu').open) {
+      $('navigation-menu').open = false;
+      $('navigation-trigger').focus();
+    }
   });
   window.addEventListener('resize', () => {
     if (!$('save-tooltip').hidden) positionSaveTooltip();
   });
   $('close-plans').addEventListener('click', () => $('plans-dialog').close());
+  $('close-save-plan').addEventListener('click', () => $('save-plan-dialog').close());
   $('delete-plan-form').addEventListener('submit', deleteNamedPlan);
   $('cancel-delete-plan').addEventListener('click', () => $('delete-plan-dialog').close());
   $('delete-plan-dialog').addEventListener('cancel', (event) => {
@@ -3096,7 +3236,7 @@
     if (!$('delete-plan-dialog').open) deleteRequest = null;
   });
   $('plan-name').addEventListener('input', () => {
-    showNamedPlanStatus('');
+    showSavePlanError('');
     syncSaveButton();
   });
   $('plan-save-form').addEventListener('submit', async (event) => {
@@ -3105,10 +3245,12 @@
     if (!name || !namedPlans) return;
     const uid = cloudUid;
     const id = groupId;
-    const saved = await writeNamedPlan(name);
+    const saved = await writeNamedPlan(name, false, savingCopy);
     if (uid !== cloudUid || id !== groupId) return;
-    if (saved) showNamedPlanStatus(`Guardaste «${name}».`);
-    else showNamedPlanStatus(namedSaveProblem, true);
+    if (saved) {
+      $('save-plan-dialog').close();
+      showHeaderPlanNotice(`Guardaste «${name}».`);
+    } else showSavePlanError(namedSaveProblem);
   });
   async function handlePlanListAction(event) {
     const list = event.currentTarget;
@@ -3149,8 +3291,9 @@
     const button = event.target.closest('[data-plan-key]');
     if (!button) return;
     const key = button.dataset.planKey;
-    if (fromGroups && id === groupId && key === activePlanKey) {
-      openPlannerPage();
+    if (id === groupId && key === activePlanKey) {
+      if (fromGroups) openPlannerPage();
+      else $('plans-dialog').close();
       return;
     }
     if (fromGroups) switchGroup(id);

@@ -387,6 +387,7 @@
   .group-avatars .group-avatar:nth-child(2), .group-member-list li:nth-child(2) .group-avatar { background: #f2e2cf; }
   .group-avatars .group-avatar:nth-child(3) { background: #e8e4f1; }
   .group-section-nav { display: flex; gap: 7px; margin: 13px 0; border-bottom: 1px solid var(--line); }
+  .group-section-nav[hidden] + #group-plans-panel { padding-top: 14px; }
   .group-section-nav button {
     display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 6px 10px;
     border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-weight: 650;
@@ -783,7 +784,7 @@
         </div>
       </div>
       <div class="wrap">
-        <div class="group-section-nav" role="group" aria-label="Contenido del grupo">
+        <div class="group-section-nav" id="group-section-nav" role="group" aria-label="Contenido del grupo">
           <button type="button" id="group-plans-tab" aria-pressed="true" aria-controls="group-plans-panel">Planes</button>
           <button type="button" id="group-members-tab" aria-pressed="false" aria-controls="group-members-panel">Miembros</button>
         </div>
@@ -2211,7 +2212,7 @@
       $('group-avatars').innerHTML = personal ? '' : groupAvatarMarkup(group);
       $('group-avatars').hidden = personal;
       $('group-invite-toggle').hidden = !owner;
-      $('group-members-tab').hidden = personal;
+      $('group-section-nav').hidden = personal;
       $('group-copy-toggle').hidden = personal;
       $('group-plans-panel').setAttribute('aria-label', personal ? 'Planes personales' : 'Planes compartidos');
       if (group) {

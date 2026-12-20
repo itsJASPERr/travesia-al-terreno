@@ -20,7 +20,7 @@ Para traer planes de otro navegador, elegí **Exportar planes locales** desde el
 
 ## Grupos y planes compartidos
 
-Elegí una tarjeta en **Tus grupos** para abrir el detalle en **Planes**. Los grupos compartidos también tienen la pestaña **Miembros**. El enlace **Tus grupos**, encima del nombre del grupo, vuelve a Inicio. Con una sesión iniciada, el ícono **Crear grupo** del encabezado abre el formulario de creación.
+Elegí una tarjeta en **Tus grupos** para abrir su lista de planes. Los grupos compartidos tienen las pestañas **Planes** y **Miembros**. El enlace **Tus grupos**, encima del nombre del grupo, vuelve a Inicio. Con una sesión iniciada, el ícono **Crear grupo** del encabezado abre el formulario de creación.
 
 Si administrás un grupo, elegí **Invitar** en su tarjeta o en el detalle. Ingresá el correo de Google de la persona, creá la invitación y usá **Copiar enlace** para compartirla. La persona abre el enlace con ese correo y puede aceptar o rechazar. Al aceptar, obtiene acceso al grupo y a sus planes.
 

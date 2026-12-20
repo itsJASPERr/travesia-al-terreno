@@ -8,7 +8,7 @@ En **Acciones del plan**, elegí **Guardar plan** o **Guardar una copia**. Si el
 
 Elegí el nombre de un plan guardado en el encabezado para abrir el cuadro de edición. Confirmá con Enter o el ícono de guardar el nombre. El plan conserva sus datos y su acceso fijado. **Nuevo plan** crea un plan vacío en el espacio que estés usando y le pone un nombre inspirado en un animal fantástico.
 
-Usá **Fijar** en **Acciones del plan** para agregar el plan a **Planes fijados** en el menú. En ese mismo menú podés consultar el estado del guardado. Al editar un reparto, podés trabar hasta dos aportes con el candado para que conserven su monto al mover los deslizadores.
+Usá **Fijar** para agregar un plan a **Planes fijados** en el menú. Desde cualquier pantalla podés abrir tus planes personales fijados y los de los grupos a los que tenés acceso. En el menú del planificador también podés consultar el estado del guardado. Al editar un reparto, podés trabar hasta dos aportes con el candado para que conserven su monto al mover los deslizadores.
 
 Para borrar un plan guardado, elegí **Eliminar plan** en **Acciones del plan** y confirmá. Si lo estabas editando, los cambios pendientes quedan como borrador sin nombre. En un grupo, solo la persona que lo creó puede eliminar planes compartidos.
 

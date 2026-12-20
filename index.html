@@ -78,9 +78,9 @@
   }
   .main-navigation a:hover, .main-navigation a[aria-current="page"] { background: var(--pale); color: var(--pine); }
   .main-navigation .icon { width: 16px; height: 16px; }
-  .drawer-plan { padding: 12px 4px; border-top: 1px solid var(--line); }
+  .drawer-plan, .pinned-plans { padding: 12px 4px; border-top: 1px solid var(--line); }
   .drawer-account { margin-top: auto; padding: 12px 4px 0; border-top: 1px solid var(--line); }
-  .drawer-plan h3, .drawer-account h3 { margin: 0 0 8px; color: var(--muted); font-size: .8rem; }
+  .drawer-plan h3, .pinned-plans h3, .drawer-account h3 { margin: 0 0 8px; color: var(--muted); font-size: .8rem; }
   .drawer-account > .button { display: flex; width: 100%; justify-content: center; min-height: 44px; }
   .drawer-account #drawer-account-status { margin-top: 8px; }
   .account-menu summary { cursor: pointer; list-style: none; }
@@ -121,9 +121,10 @@
     box-shadow: 0 4px 16px #26372530; font-size: .87rem; font-weight: 650;
   }
   .action-feedback[data-success] { padding: 8px 10px; border-radius: 8px; background: var(--pale); color: var(--pine); }
-  .pinned-plans { margin-top: 10px; }
   .pinned-list { min-width: 0; display: flex; flex-wrap: wrap; gap: 5px; }
-  .pinned-list .button { display: block; min-height: 44px; padding: 4px 8px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .pinned-list .button { display: block; min-height: 44px; padding: 4px 8px; max-width: 100%; text-align: left; }
+  .pinned-list .button > * { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .pinned-list small { margin-top: 2px; color: var(--muted); font-weight: 500; }
   .pinned-list .button[aria-current="true"] { background: var(--pale); border-color: #b6c9b7; color: var(--pine); }
   .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
   .planner-context {
@@ -588,6 +589,10 @@
     <a href="#grupos" id="nav-groups" aria-current="page">Inicio</a>
     <a href="#planificador" id="nav-planner">Planificador</a>
   </nav>
+  <nav class="pinned-plans" id="pinned-plans" aria-labelledby="pinned-plans-title" hidden>
+    <h3 id="pinned-plans-title">Planes fijados</h3>
+    <div class="pinned-list" id="pinned-list"></div>
+  </nav>
   <section class="drawer-plan" id="drawer-plan" aria-labelledby="drawer-plan-title" hidden>
     <h3 id="drawer-plan-title">Acciones del plan</h3>
     <p class="help" id="current-plan-group" hidden></p>
@@ -606,11 +611,6 @@
       <button class="delete-plan-button" type="button" id="planner-delete-plan">Eliminar plan</button>
       <button type="button" id="planner-export-plans" hidden>Exportar planes locales</button>
     </div>
-    <nav class="pinned-plans" id="pinned-plans" aria-labelledby="pinned-plans-title" hidden>
-      <h3 id="pinned-plans-title">Planes fijados</h3>
-      <div class="pinned-list" id="pinned-list"></div>
-    </nav>
-    <p class="help error" id="pin-load-error" role="status" hidden>No se pudo cargar el plan.</p>
   </section>
   <section class="drawer-account" aria-labelledby="drawer-account-title">
     <h3 id="drawer-account-title">Cuenta</h3>
@@ -1112,10 +1112,7 @@
       indicator.innerHTML = icon(state);
     }
     setText($('save-announcement'), namedStatus.hidden ? draftMessage : `${draftMessage}. ${namedMessage}`);
-    for (const button of $('pinned-list').children) {
-      if (button.dataset.planKey === currentKey) button.setAttribute('aria-current', 'true');
-      else button.removeAttribute('aria-current');
-    }
+    markActivePin();
   }
 
   function readNamedPlan(key) {
@@ -1303,15 +1300,7 @@
     const placeholder = cloudUid && !namedPlans ? 'Cargando los planes…' : 'Borrador sin nombre';
     fillPlannerTabs('planner-plan', [{ key: '', name: placeholder, disabled: Boolean(cloudUid && !namedPlans) }, ...(namedPlans ?? [])]);
     refreshLocalExport();
-    const pinned = (namedPlans ?? []).filter((entry) => entry.pinned);
-    $('pinned-list').replaceChildren(...pinned.map(({ key, name }) => {
-      const button = planButton(name);
-      button.dataset.planKey = key;
-      button.title = name;
-      button.setAttribute('aria-label', `Cargar el plan ${name}`);
-      return button;
-    }));
-    $('pinned-plans').hidden = pinned.length === 0;
+    refreshPinnedPlans();
     if (draftRevision === undefined && activePlanKey) {
       const entry = namedPlans?.find(({ key }) => key === activePlanKey);
       if (entry) draftRevision = planVersion(entry);
@@ -1319,6 +1308,44 @@
     syncSaveButton();
     renderPlanHeader();
     refreshGroupPlanList();
+  }
+
+  function markActivePin() {
+    const current = showingGroups ? '' : routeHash(editorRoute());
+    for (const item of $('pinned-list').children) {
+      if (item.dataset.planRoute === current) item.setAttribute('aria-current', 'true');
+      else item.removeAttribute('aria-current');
+    }
+  }
+
+  function refreshPinnedPlans() {
+    const list = $('pinned-list');
+    const focused = list.contains(document.activeElement) ? document.activeElement.dataset.planRoute : '';
+    const workspaces = [{ id: null, name: personalGroup.name, plans: privatePlans() },
+      ...[...groups].sort((a, b) => a.name.localeCompare(b.name, 'es-AR')).map(({ id, name }) => ({
+        id, name, plans: plansForGroup(id) ?? pinnedGroupLibraries.get(id)?.plans
+      }))];
+    const pins = workspaces.flatMap(({ id, name: workspace, plans }) => (plans ?? []).filter(({ pinned }) => pinned)
+      .sort((a, b) => a.name.localeCompare(b.name, 'es-AR')).map(({ key, name, generation }) => {
+        const button = planButton('');
+        button.dataset.planKey = key;
+        button.dataset.planRoute = routeHash({ page: 'planificador', group: id, plan: planLinkId(key, generation), local: !cloudUid });
+        button.title = id ? `${name} · ${workspace}` : name;
+        button.setAttribute('aria-label', `Abrir el plan ${name} de ${workspace}`);
+        const label = document.createElement('span');
+        label.textContent = name;
+        button.append(label);
+        if (id) {
+          const group = document.createElement('small');
+          group.textContent = workspace;
+          button.append(group);
+        }
+        return button;
+      }));
+    list.replaceChildren(...pins);
+    $('pinned-plans').hidden = !pins.length;
+    markActivePin();
+    if (focused) (pins.find(({ dataset }) => dataset.planRoute === focused) ?? $('close-navigation')).focus({ preventScroll: true });
   }
 
   function planButton(text) {
@@ -1425,7 +1452,6 @@
     chartPartyId = 0;
     draftRevision = cloudUid ? saved.version : saved.savedAt ?? 0;
     namedSaveProblem = '';
-    $('pin-load-error').hidden = true;
     update();
     return true;
   }
@@ -1460,7 +1486,10 @@
     if (targetGroup) library.plans = updated;
     else cloudPlans = updated;
     if (targetGroup === groupId) refreshNamedPlans();
-    else if (targetGroup === selectedGroupId) refreshGroupPlanList();
+    else {
+      if (targetGroup === selectedGroupId) refreshGroupPlanList();
+      refreshPinnedPlans();
+    }
     if (!targetGroup) refreshGroupCopyOptions();
   }
 
@@ -1689,7 +1718,6 @@
         if (!sameWorkspace) switchGroup(id);
         plan = contents;
         chartPartyId = 0;
-        $('pin-load-error').hidden = true;
         applySavedPlan(saved);
         refreshNamedPlans();
         render();
@@ -1910,7 +1938,6 @@
     chartPartyId = 0;
     plan = loadPlan();
     $('plan-name').value = plan.savedName ?? '';
-    $('pin-load-error').hidden = true;
     if ($('split-dialog').open) $('split-dialog').close();
     if ($('save-plan-dialog').open) $('save-plan-dialog').close();
     deleteRequest = null;
@@ -2178,6 +2205,7 @@
   function refreshGroups() {
     const sorted = [...groups].sort((a, b) => a.name.localeCompare(b.name, 'es-AR'));
     fillPlannerTabs('planner-space', [{ key: '', name: personalGroup.name }, ...sorted.map(({ id, name }) => ({ key: id, name }))]);
+    syncPinnedGroupPlans();
     renderPlanHeader();
     const { group: requestedGroup, personal, invitation: privateInvite, openInvitation } = readRoute();
     const invitation = privateInvite || openInvitation;
@@ -2254,7 +2282,7 @@
         if (id === groupId) {
           if (confirmed) reconcileLoadedPlan(library.plans, previous);
           refreshNamedPlans();
-        }
+        } else refreshPinnedPlans();
         if (id === selectedGroupId) refreshGroupPlanList();
         if (id === pendingEditorRoute?.group) restoreEditorRoute();
       }, () => {
@@ -2262,10 +2290,36 @@
         library.plans = null;
         library.problem = 'No se pudieron cargar los planes de este grupo.';
         if (id === groupId) refreshNamedPlans();
+        else refreshPinnedPlans();
         if (id === selectedGroupId) refreshGroupPlanList();
         if (id === pendingEditorRoute?.group) restoreEditorRoute();
       }, id);
     }
+  }
+
+  function syncPinnedGroupPlans() {
+    const allowed = new Set(groups.map(({ id }) => id));
+    for (const [id, library] of pinnedGroupLibraries) {
+      if (!allowed.has(id)) {
+        library.stop();
+        pinnedGroupLibraries.delete(id);
+      }
+    }
+    if (cloudUid && $('navigation-menu').open) {
+      const uid = cloudUid;
+      for (const id of allowed) {
+        if (pinnedGroupLibraries.has(id)) continue;
+        const library = { plans: [] };
+        pinnedGroupLibraries.set(id, library);
+        const update = (records) => {
+          if (uid !== cloudUid || pinnedGroupLibraries.get(id) !== library) return;
+          library.plans = usableCloudPlans(records);
+          refreshPinnedPlans();
+        };
+        library.stop = cloud.watchPlans(uid, update, () => update([]), id, { pinnedOnly: true });
+      }
+    }
+    refreshPinnedPlans();
   }
 
   function switchGroup(id) {
@@ -2531,6 +2585,8 @@
     linkedOpenInvitation = null;
     for (const library of groupLibraries.values()) library.stop?.();
     groupLibraries.clear();
+    for (const library of pinnedGroupLibraries.values()) library.stop();
+    pinnedGroupLibraries.clear();
     cloudUid = uid;
     cloudEmail = user?.email?.toLowerCase() ?? '';
     cloudPlans = null;
@@ -2593,6 +2649,7 @@
       } else {
         syncSaveButton();
         refreshGroupPlanList();
+        refreshPinnedPlans();
       }
       refreshGroupCopyOptions();
       refreshImportList();
@@ -3419,6 +3476,7 @@
   let pendingEditorRoute = null;
   let memberToRemove = '';
   const groupLibraries = new Map();
+  const pinnedGroupLibraries = new Map();
   let copyingGroupPlan = false;
   let writingPlan = false;
   let savingCopy = false;
@@ -3490,6 +3548,7 @@
     $('account-menu').open = false;
     $('navigation-menu').showModal();
     $('navigation-trigger').setAttribute('aria-expanded', 'true');
+    syncPinnedGroupPlans();
   });
   function closeDrawerForPlanAction() {
     $('navigation-menu').close();
@@ -4135,17 +4194,11 @@
     }
   });
   $('pinned-list').addEventListener('click', (event) => {
-    const button = event.target.closest('[data-plan-key]');
+    const button = event.target.closest('[data-plan-route]');
     if (!button) return;
-    if (button.dataset.planKey === activePlanKey) {
-      closeDrawerForPlanAction();
-    } else if (!loadNamedPlan(button.dataset.planKey)) {
-      refreshNamedPlans();
-      $('pin-load-error').hidden = false;
-    } else {
-      closeDrawerForPlanAction();
-      rememberEditorRoute(true);
-    }
+    closeDrawerForPlanAction();
+    writeRoute(readRoute(button.dataset.planRoute));
+    renderNavigation();
   });
   window.addEventListener('storage', (event) => {
     if (event.key === null || event.key.startsWith(savedPlanPrefix) || event.key.startsWith(pinnedPlanPrefix)) {

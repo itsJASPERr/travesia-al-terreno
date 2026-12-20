@@ -1,6 +1,6 @@
 # Travesía al Terreno
 
-Abrí [Travesía al Terreno](https://itsjasperr.github.io/travesia-al-terreno/) para planificar el precio del terreno, la seña, las cuotas y el aporte de cada parte. El borrador inicial usa datos ficticios. Podés seguir trabajando con los planes guardados en tu navegador o abrir el menú de la derecha y elegir **Ingresar con Google** en **Cuenta**.
+Abrí [Travesía al Terreno](https://itsjasperr.github.io/travesia-al-terreno/) para ver **Mis planes personales** en **Inicio**. Sin iniciar sesión podés crear y abrir planes de este navegador. Si ingresás con Google desde **Cuenta**, vas a ver tus planes personales de la cuenta y **Tus grupos**. El borrador inicial del planificador usa datos ficticios.
 
 Usá las pestañas de **Espacio de trabajo** para cambiar entre tus planes personales y los de tus grupos. Elegí una pestaña de **Plan** para cargarlo. En el celular, deslizá las filas horizontalmente para ver más pestañas.
 
@@ -20,7 +20,7 @@ Para traer planes de otro navegador, elegí **Exportar planes locales** desde el
 
 ## Grupos y planes compartidos
 
-Abrí **Grupos** desde el menú e ingresá con Google. En **Tus grupos**, elegí una tarjeta para abrir el detalle. Ahí podés consultar **Miembros** y **Planes**, o volver a **Tus grupos**. Si administrás un grupo, podés usar **Invitar** desde su tarjeta o desde el detalle para dar acceso por correo. El grupo aparece cuando la otra persona entra con esa cuenta de Google. Usá el ícono **Crear grupo** del encabezado para agregar otro grupo.
+Ingresá con Google y abrí **Inicio** desde el menú para ver **Tus grupos**. Elegí una tarjeta para abrir el detalle y consultar **Miembros** y **Planes**. Desde el detalle, **Tus grupos** vuelve a Inicio. Si administrás un grupo, podés usar **Invitar** desde su tarjeta o desde el detalle para dar acceso por correo. El grupo aparece cuando la otra persona entra con esa cuenta de Google. Usá el ícono **Crear grupo** del encabezado para agregar otro grupo.
 
 En **Planes**, podés abrir, crear o fijar un plan compartido, o elegir **Copiar plan personal**. La copia conserva el plan personal y se omite si el grupo ya tiene un plan con ese nombre. **Planificador**, en el menú, vuelve al plan que estabas editando. Desde **Espacio de trabajo**, podés cambiar a **Mis planes personales**.
 

@@ -328,8 +328,11 @@
   .plan-save-row .button { min-height: 42px; }
   #save-named-plan { width: 42px; padding-inline: 0; }
   .groups-view { padding-block: 24px; }
-  .group-directory-list, .group-plan-list, .group-member-list { display: grid; gap: 7px; list-style: none; padding: 0; margin: 0; }
-  .group-directory-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-top: 14px; }
+  .workspace-list, .group-plan-list, .group-member-list { display: grid; gap: 7px; list-style: none; padding: 0; margin: 0; }
+  .workspace-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-top: 14px; }
+  .private-directory-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; }
+  .private-directory-head h1 { font-size: clamp(2.1rem, 4.4vw, 2.85rem); }
+  #private-directory:not([hidden]) ~ #group-workspace { margin-top: 28px; }
   .group-card {
     position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 12px; padding: 14px;
     border: 1px solid var(--line); border-radius: 14px; background: var(--card);
@@ -347,6 +350,7 @@
   .group-card-open:focus-visible { outline: none; }
   .group-card-open:focus-visible::after { outline: 2px solid var(--green); outline-offset: 2px; }
   .group-card-open:hover, .group-back:hover { text-decoration: underline; text-underline-offset: 3px; }
+  #private-plan-list .group-card-open { align-self: start; margin-top: auto; }
   .group-card-open .icon, .group-back .icon, .group-card-actions .button .icon { width: 16px; height: 16px; }
   .group-card-actions .button { position: relative; z-index: 1; min-height: 40px; }
   .group-back { margin-bottom: 8px; }
@@ -363,8 +367,8 @@
     border: 1px solid #fcf9eb30; border-radius: 32%; transform: rotate(-27deg);
     box-shadow: 0 0 0 20px #fcf9eb14, 0 0 0 42px #fcf9eb09; pointer-events: none;
   }
-  .group-hero h1, .group-directory h1, .group-gate h1 { font-size: clamp(2.1rem, 4.4vw, 2.85rem); overflow-wrap: anywhere; }
-  #group-directory-title:focus, #group-title:focus { outline: none; }
+  .group-hero h1, .group-gate h1 { font-size: clamp(2.1rem, 4.4vw, 2.85rem); overflow-wrap: anywhere; }
+  #private-directory-title:focus, #group-title:focus, #groups-sign-in-title:focus { outline: none; }
   .group-hero-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 9px; font-size: .83rem; }
   .group-hero .button { background: #faf8ec; color: var(--pine); }
   .group-avatars { display: flex; align-items: center; padding-left: 3px; }
@@ -563,8 +567,8 @@
     <button class="icon-button" type="button" id="close-navigation" aria-label="Cerrar menú" autofocus></button>
   </div>
   <nav class="main-navigation" aria-label="Navegación principal">
-    <a href="#planificador" id="nav-planner" aria-current="page">Planificador</a>
-    <a href="#grupos" id="nav-groups">Grupos</a>
+    <a href="#grupos" id="nav-groups" aria-current="page">Inicio</a>
+    <a href="#planificador" id="nav-planner">Planificador</a>
   </nav>
   <section class="drawer-account" aria-labelledby="drawer-account-title">
     <h3 id="drawer-account-title">Cuenta</h3>
@@ -700,13 +704,23 @@
   </div>
 </main>
 <main class="wrap groups-view" id="groups-view" hidden>
-  <section class="group-gate" id="group-gate" aria-labelledby="groups-sign-in-title">
-    <h1 id="groups-sign-in-title">Grupos</h1>
-    <p class="help">Ingresá con Google para crear un grupo o abrir los planes que compartieron con vos.</p>
+  <section id="private-directory" aria-labelledby="private-directory-title">
+    <div class="private-directory-head">
+      <h1 id="private-directory-title" tabindex="-1">Mis planes personales</h1>
+      <button class="button primary" type="button" id="private-new-plan" disabled>Nuevo plan</button>
+    </div>
+    <p class="help" id="private-plans-message" role="status"></p>
+    <ul class="workspace-list" id="private-plan-list"></ul>
+  </section>
+  <section class="group-gate" id="group-gate" aria-labelledby="groups-sign-in-title" hidden>
+    <h1 id="groups-sign-in-title" tabindex="-1">Abrir grupo</h1>
+    <p class="help">Ingresá con Google para abrir este grupo.</p>
     <button class="button primary" type="button" id="group-sign-in" disabled>Ingresar con Google</button>
     <a class="button primary" href="https://itsjasperr.github.io/travesia-al-terreno/#grupos" id="group-online" hidden>Abrir el planificador en línea</a>
     <p class="help" id="group-sign-in-status" role="status"></p>
+    <a class="group-back" href="#grupos">Volver a Inicio</a>
   </section>
+  <p class="help" id="group-status" role="status"></p>
   <div id="group-workspace" hidden>
     <a class="group-back" id="group-back" href="#grupos" hidden>Tus grupos</a>
     <form class="group-inline-form" id="group-create-form" hidden>
@@ -717,11 +731,10 @@
         <button class="icon-button" type="button" id="group-create-cancel" aria-label="Cancelar creación del grupo"></button>
       </div>
     </form>
-    <p class="help" id="group-status" role="status"></p>
     <section class="group-directory" id="group-directory" aria-labelledby="group-directory-title">
-      <h1 id="group-directory-title" tabindex="-1">Tus grupos</h1>
+      <h2 id="group-directory-title">Tus grupos</h2>
       <p class="help" id="group-empty-message" role="status">Cargando tus grupos…</p>
-      <ul class="group-directory-list" id="group-directory-list"></ul>
+      <ul class="workspace-list" id="group-directory-list"></ul>
     </section>
     <p class="help" id="group-detail-message" role="status" hidden></p>
     <section class="group-content" id="group-detail" aria-labelledby="group-title" hidden>
@@ -890,6 +903,7 @@
 
   const paths = {
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    home: '<path d="m3 11 9-7 9 7m-2-1v10H5V10m5 10v-6h4v6"/>',
     more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
     save: '<path d="M4 3h13l4 4v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z M7 3v6h9V3M7 21v-8h10v8"/>',
     download: '<path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>',
@@ -1069,6 +1083,7 @@
     $('save-current-plan').disabled = !namedPlans || writingPlan;
     $('planner-copy-plan').disabled = !namedPlans || writingPlan;
     $('group-new-plan').disabled = !plansForGroup(selectedGroupId) || writingPlan;
+    $('private-new-plan').disabled = !cloudSessionKnown || !privatePlans() || writingPlan;
   }
 
   function plansWithName(name, records = namedPlans) {
@@ -1214,6 +1229,7 @@
     }
     syncSaveButton();
     renderPlanHeader();
+    refreshPrivatePlans();
   }
 
   function planButton(text) {
@@ -1353,7 +1369,10 @@
     else cloudPlans = updated;
     if (targetGroup === groupId) refreshNamedPlans();
     if (targetGroup && targetGroup === selectedGroupId) refreshGroupPlanList();
-    if (!targetGroup) refreshGroupCopyOptions();
+    if (!targetGroup) {
+      refreshGroupCopyOptions();
+      if (groupId) refreshPrivatePlans();
+    }
   }
 
   function applySavedPlan(saved) {
@@ -1548,7 +1567,7 @@
   }
 
   async function createNewPlan(id = groupId, fromGroups = false) {
-    const records = id ? plansForGroup(id) : namedPlans;
+    const records = id ? plansForGroup(id) : privatePlans();
     if (writingPlan || !records) return;
     const uid = cloudUid;
     const editorGroup = groupId;
@@ -1557,6 +1576,8 @@
     const openPlan = sameWorkspace && records.find(({ key }) => key === activePlanKey);
     const dirty = openPlan && openPlan.snapshot !== JSON.stringify(plan);
     const notify = (message, error) => fromGroups ? showGroupStatus(message, error) : showHeaderPlanNotice(message, error);
+    const stillHere = () => fromGroups ? showingGroups && (id ? id === selectedGroupId : !readRoute().group)
+      : editorGroup === groupId && !showingGroups;
     if (dirty) {
       const saved = await writeNamedPlan(plan.savedName);
       if (uid !== cloudUid || id !== groupId || plan !== original) return;
@@ -1571,7 +1592,7 @@
     }
     if (sameWorkspace && !activePlanKey && JSON.stringify(plan) !== JSON.stringify(preset(plan.source))
       && !window.confirm('Hay cambios en el borrador sin nombre. ¿Querés empezar un plan nuevo sin guardar ese borrador?')) return;
-    const currentRecords = id ? plansForGroup(id) : namedPlans;
+    const currentRecords = id ? plansForGroup(id) : privatePlans();
     if (!currentRecords) return;
     const name = generatePlanName(currentRecords);
     const contents = { price: 0, deposit: 0, count: 1, amounts: {}, splits: {}, parties: [{ id: 1, name: '', weight: 100 }], mode: 'equal', nextId: 2, source: 'blank', savedName: name };
@@ -1583,13 +1604,12 @@
     try {
       const saved = await storePlanRecord(availablePlanKey(name, currentRecords), contents, null, uid, id);
       if (uid !== cloudUid) return;
-      const stillHere = fromGroups ? showingGroups && id === selectedGroupId : editorGroup === groupId && !showingGroups;
       if (!saved) {
-        if (stillHere) notify('Ese nombre ya está en uso. Volvé a elegir Nuevo plan.', true);
+        if (stillHere()) notify('Ese nombre ya está en uso. Volvé a elegir Nuevo plan.', true);
         return;
       }
       rememberSavedPlan(saved, id);
-      if (stillHere && editorGroup === groupId && plan === original && JSON.stringify(plan) === currentDraft) {
+      if (stillHere() && editorGroup === groupId && plan === original && JSON.stringify(plan) === currentDraft) {
         if (!sameWorkspace) switchGroup(id);
         plan = contents;
         chartPartyId = 0;
@@ -1599,10 +1619,10 @@
         render();
         if (fromGroups) openPlannerPage();
         else rememberEditorRoute(true);
+        showHeaderPlanNotice(`Creaste «${name}».`);
       }
-      if (stillHere) notify(`Creaste «${name}».`);
     } catch {
-      if (uid === cloudUid && (fromGroups ? id === selectedGroupId : id === groupId)) notify('No se pudo crear el plan. Volvé a intentar.', true);
+      if (uid === cloudUid && stillHere()) notify('No se pudo crear el plan. Volvé a intentar.', true);
     } finally {
       writingPlan = false;
       syncSaveButton();
@@ -1836,6 +1856,15 @@
     return groupLibraries.get(id)?.plans ?? null;
   }
 
+  function privatePlans() {
+    return cloudUid ? cloudPlans : namedPlans;
+  }
+
+  function paymentPlanSummary(snapshot) {
+    const { count, price } = JSON.parse(snapshot);
+    return (count === 1 ? '1 cuota' : count + ' cuotas') + ' · ' + money(price);
+  }
+
   function groupMemberCount(group) {
     const count = group.memberEmails.length + 1;
     return count === 1 ? '1 miembro' : count + ' miembros';
@@ -1906,8 +1935,7 @@
     const list = $('group-plan-list');
     const focus = list.contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') : null;
     list.replaceChildren(...[...(records ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'es-AR')).map((record) => {
-      const contents = JSON.parse(record.snapshot);
-      const detail = (contents.count === 1 ? '1 cuota' : contents.count + ' cuotas') + ' · ' + money(contents.price);
+      const detail = paymentPlanSummary(record.snapshot);
       const item = document.createElement('li');
       const label = document.createElement('div');
       label.className = 'group-plan-detail';
@@ -1923,6 +1951,28 @@
     $('group-new-plan').disabled = !records || writingPlan;
     $('group-copy-toggle').disabled = !records;
     syncGroupCopyButton();
+  }
+
+  function refreshPrivatePlans() {
+    if (!showingGroups || readRoute().group) return;
+    const plans = privatePlans();
+    const list = $('private-plan-list');
+    const focused = list.contains(document.activeElement) ? document.activeElement.hash : null;
+    list.innerHTML = [...(plans ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'es-AR')).map(({ key, generation, name, snapshot }) => {
+      const link = routeHash({ page: 'planificador', plan: planLinkId(key, generation), local: !cloudUid });
+      return `<li class="group-card">
+        <div class="group-card-info"><span class="group-item-icon">${icon('file')}</span>
+          <div><strong class="group-card-name">${safe(name)}</strong><p class="help">${paymentPlanSummary(snapshot)}</p></div>
+        </div>
+        <a class="group-card-open" href="${safe(link)}" aria-label="Abrir el plan ${safe(name)}">Abrir plan${icon('next')}</a>
+      </li>`;
+    }).join('');
+    const status = $('private-plans-message');
+    const message = cloudLoadProblem || (plans?.length ? '' : plans ? 'Todavía no tenés planes personales guardados.'
+      : cloudUid ? 'Cargando tus planes…' : 'No se pudieron leer los planes de este navegador.');
+    status.hidden = !message;
+    setText(status, message);
+    if (focused) Array.from(list.querySelectorAll('a')).find((link) => link.hash === focused)?.focus({ preventScroll: true });
   }
 
   function refreshGroupDirectory(sorted) {
@@ -1960,11 +2010,14 @@
     renderPlanHeader();
     $('group-create-toggle').hidden = !showingGroups || !cloudUid;
     if (!showingGroups) return;
-    $('group-gate').hidden = Boolean(cloudUid);
+    const requestedGroup = readRoute().group;
+    $('private-directory').hidden = Boolean(requestedGroup);
+    $('group-status').hidden = Boolean(requestedGroup) && !cloudUid;
+    $('group-gate').hidden = !requestedGroup || Boolean(cloudUid);
     $('group-workspace').hidden = !cloudUid;
+    refreshPrivatePlans();
     if (!cloudUid) return;
 
-    const requestedGroup = readRoute().group;
     const group = sorted.find(({ id }) => id === requestedGroup);
     selectedGroupId = group?.id ?? null;
     $('group-directory').hidden = Boolean(requestedGroup);
@@ -2039,7 +2092,7 @@
     const [page, query] = hash.slice(1).split('?', 2);
     const params = new URLSearchParams(query);
     const group = params.get('grupo') || null;
-    return { page: page === 'grupos' ? 'grupos' : 'planificador', group,
+    return { page: !page || page === 'grupos' ? 'grupos' : 'planificador', group,
       plan: params.get('plan') || null, local: !group && params.get('local') === '1' };
   }
 
@@ -2218,8 +2271,10 @@
       if (cloudSessionKnown) rememberEditorRoute();
     }
     refreshGroups();
-    if (groupPageChanged && cloudUid) {
-      $(route.group ? ($('group-detail').hidden ? 'group-back' : 'group-title') : 'group-directory-title').focus({ preventScroll: true });
+    if (groupPageChanged) {
+      const title = !route.group ? 'private-directory-title' : !cloudUid ? 'groups-sign-in-title'
+        : $('group-detail').hidden ? 'group-back' : 'group-title';
+      $(title).focus({ preventScroll: true });
     }
     syncGroupLibraries();
     refreshNavigationLinks();
@@ -2255,6 +2310,7 @@
     setText($('account-name'), name);
     setText($('cloud-account'), email || (name ? '' : 'Sesión iniciada'));
     if (uid === cloudUid) {
+      syncSaveButton();
       if (pendingEditorRoute) restoreEditorRoute();
       else rememberEditorRoute();
       return;
@@ -2296,6 +2352,9 @@
       if (!groupId) {
         if (confirmed) reconcileLoadedPlan(cloudPlans, previous);
         refreshNamedPlans();
+      } else {
+        syncSaveButton();
+        refreshPrivatePlans();
       }
       refreshGroupCopyOptions();
       refreshImportList();
@@ -2305,6 +2364,7 @@
       cloudLoadProblem = 'No se pudieron cargar tus planes. Volvé a abrir la página para reintentar.';
       showAccountStatus(cloudLoadProblem);
       if (!groupId) refreshNamedPlans();
+      else refreshPrivatePlans();
       restoreEditorRoute();
     });
     if (uid) stopCloudGroups = cloud.watchGroups(uid, cloudEmail, (records, confirmed) => {
@@ -2352,6 +2412,7 @@
       $('group-online').hidden = false;
       $('cloud-sign-in').hidden = true;
       $('account-online').hidden = false;
+      syncSaveButton();
       if (pendingEditorRoute) restoreEditorRoute();
       else rememberEditorRoute();
       return;
@@ -2365,6 +2426,7 @@
         const message = 'No se pudo comprobar tu sesión.';
         cloudSessionKnown = true;
         cloudStartupProblem = message;
+        syncSaveButton();
         showAccountStatus(message);
         setText($('group-sign-in-status'), message);
         restoreEditorRoute();
@@ -2372,6 +2434,7 @@
     } catch {
       cloudSessionKnown = true;
       cloudStartupProblem = 'No se pudo conectar. Volvé a abrir la página para reintentar.';
+      syncSaveButton();
       showAccountStatus('No se pudo conectar. Tus planes locales siguen disponibles.');
       setText($('group-sign-in-status'), cloudStartupProblem);
       restoreEditorRoute();
@@ -3172,7 +3235,7 @@
   $('rename-plan-submit').innerHTML = icon('save');
   $('rename-plan-cancel').innerHTML = icon('close');
   for (const [id, name] of Object.entries({
-    'nav-planner': 'planner', 'nav-groups': 'people', 'group-create-toggle': 'plus', 'group-plans-tab': 'file',
+    'nav-planner': 'planner', 'nav-groups': 'home', 'private-new-plan': 'plus', 'group-create-toggle': 'plus', 'group-plans-tab': 'file',
     'group-members-tab': 'people', 'group-invite-toggle': 'share', 'group-new-plan': 'plus', 'group-copy-toggle': 'copy', 'group-back': 'next',
     'planner-copy-plan': 'copy', 'planner-delete-plan': 'trash', 'planner-export-plans': 'download',
     'account-import-plans': 'upload', 'account-export-plans': 'download', 'cloud-sign-out': 'logout'
@@ -3280,11 +3343,8 @@
   $('cloud-sign-out').addEventListener('click', signOutOfGoogle);
   $('plan-route-sign-out').addEventListener('click', signOutOfGoogle);
   $('plan-route-return').addEventListener('click', () => {
-    pendingEditorRoute = null;
-    switchGroup(null);
-    writeRoute(editorRoute(), true);
+    writeRoute({ page: 'grupos' }, true);
     renderNavigation();
-    $('planner-space').querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
   });
   window.addEventListener('hashchange', renderNavigation);
   window.addEventListener('popstate', renderNavigation);
@@ -3297,6 +3357,7 @@
   }
   $('group-plans-tab').addEventListener('click', () => setGroupTab('plans'));
   $('group-members-tab').addEventListener('click', () => setGroupTab('members'));
+  $('private-new-plan').addEventListener('click', () => createNewPlan(null, true));
   $('group-new-plan').addEventListener('click', () => createNewPlan(selectedGroupId, true));
   for (const [name, input] of Object.entries({ create: 'group-name', copy: 'group-copy-plan' })) {
     $('group-' + name + '-toggle').addEventListener('click', () => {
@@ -3362,7 +3423,7 @@
     if (restoreFocus) {
       const trigger = id === selectedGroupId ? $('group-invite-toggle')
         : Array.from($('group-directory-list').querySelectorAll('[data-invite-group]')).find((button) => button.dataset.inviteGroup === id);
-      (trigger ?? $('group-directory-title')).focus({ preventScroll: true });
+      (trigger ?? $('private-directory-title')).focus({ preventScroll: true });
     }
   }
 

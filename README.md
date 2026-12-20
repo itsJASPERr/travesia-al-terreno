@@ -20,7 +20,7 @@ Para traer planes de otro navegador, elegí **Exportar planes locales** desde el
 
 ## Grupos y planes compartidos
 
-Ingresá con Google y abrí **Inicio** desde el menú para ver **Tus grupos**. Elegí una tarjeta para abrir el detalle en **Planes**. También podés consultar **Miembros**. Desde el detalle, **Tus grupos** vuelve a Inicio. Si administrás un grupo, podés usar **Invitar** desde su tarjeta o desde el detalle para dar acceso por correo. El grupo aparece cuando la otra persona entra con esa cuenta de Google. Usá el ícono **Crear grupo** del encabezado para agregar otro grupo.
+Ingresá con Google y abrí **Inicio** desde el menú para ver **Tus grupos**. Elegí una tarjeta para abrir el detalle en **Planes**. También podés consultar **Miembros**. El enlace **Tus grupos**, encima del nombre del grupo, vuelve a Inicio. Si administrás un grupo, podés usar **Invitar** desde su tarjeta o desde el detalle para dar acceso por correo. El grupo aparece cuando la otra persona entra con esa cuenta de Google. Usá el ícono **Crear grupo** del encabezado para agregar otro grupo.
 
 En **Planes**, podés abrir, crear o fijar un plan compartido, o elegir **Copiar plan personal**. La copia conserva el plan personal y se omite si el grupo ya tiene un plan con ese nombre. **Planificador**, en el menú, vuelve al plan que estabas editando. Desde **Espacio de trabajo**, podés cambiar a **Mis planes personales**.
 

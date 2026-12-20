@@ -369,6 +369,8 @@
   }
   .group-hero h1, .group-gate h1 { font-size: clamp(2.1rem, 4.4vw, 2.85rem); overflow-wrap: anywhere; }
   #private-directory-title:focus, #group-title:focus, #groups-sign-in-title:focus { outline: none; }
+  .group-hero .group-back { min-height: 32px; margin-bottom: 3px; color: #e1ebdc; }
+  .group-hero .group-back:focus-visible { outline-color: #e1ebdc; }
   .group-hero-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 9px; font-size: .83rem; }
   .group-hero .button { background: #faf8ec; color: var(--pine); }
   .group-avatars { display: flex; align-items: center; padding-left: 3px; }
@@ -499,7 +501,7 @@
   }
   @media (pointer: coarse) {
     #navigation-trigger, .header-actions .quick-icon, .action-menu button, .main-navigation a, .group-section-nav button,
-    .groups-view .button, .groups-view .icon-button { min-height: 44px; }
+    .groups-view .button, .groups-view .icon-button, .group-hero .group-back { min-height: 44px; }
     #navigation-trigger, .header-actions .quick-icon, #planner-actions-trigger { width: 44px; }
     .group-row-actions .icon-button, .group-inline-actions .icon-button { width: 44px; }
     .planner-tab { min-height: 44px; }
@@ -722,7 +724,7 @@
   </section>
   <p class="help" id="group-status" role="status"></p>
   <div id="group-workspace" hidden>
-    <a class="group-back" id="group-back" href="#grupos" hidden>Tus grupos</a>
+    <a class="group-back" id="group-unavailable-back" href="#grupos" hidden>Tus grupos</a>
     <form class="group-inline-form" id="group-create-form" hidden>
       <label class="field-label" for="group-name">Nombre del grupo</label>
       <div class="group-inline-actions">
@@ -740,6 +742,7 @@
     <section class="group-content" id="group-detail" aria-labelledby="group-title" hidden>
       <div class="group-hero">
         <div>
+          <a class="group-back" id="group-back" href="#grupos">Tus grupos</a>
           <h1 id="group-title" tabindex="-1"></h1>
           <div class="group-hero-meta">
             <span class="group-avatars" id="group-avatars" aria-hidden="true"></span>
@@ -2020,7 +2023,7 @@
     const group = sorted.find(({ id }) => id === requestedGroup);
     selectedGroupId = group?.id ?? null;
     $('group-directory').hidden = Boolean(requestedGroup);
-    $('group-back').hidden = !requestedGroup;
+    $('group-unavailable-back').hidden = !requestedGroup || Boolean(group);
     $('group-detail').hidden = !group;
     const detailMessage = $('group-detail-message');
     detailMessage.hidden = !requestedGroup || Boolean(group);
@@ -2272,7 +2275,7 @@
     refreshGroups();
     if (groupPageChanged) {
       const title = !route.group ? 'private-directory-title' : !cloudUid ? 'groups-sign-in-title'
-        : $('group-detail').hidden ? 'group-back' : 'group-title';
+        : $('group-detail').hidden ? 'group-unavailable-back' : 'group-title';
       $(title).focus({ preventScroll: true });
     }
     syncGroupLibraries();
@@ -3235,7 +3238,8 @@
   $('rename-plan-cancel').innerHTML = icon('close');
   for (const [id, name] of Object.entries({
     'nav-planner': 'planner', 'nav-groups': 'home', 'private-new-plan': 'plus', 'group-create-toggle': 'plus', 'group-plans-tab': 'file',
-    'group-members-tab': 'people', 'group-invite-toggle': 'share', 'group-new-plan': 'plus', 'group-copy-toggle': 'copy', 'group-back': 'next',
+    'group-members-tab': 'people', 'group-invite-toggle': 'share', 'group-new-plan': 'plus', 'group-copy-toggle': 'copy',
+    'group-back': 'next', 'group-unavailable-back': 'next',
     'planner-copy-plan': 'copy', 'planner-delete-plan': 'trash', 'planner-export-plans': 'download',
     'account-import-plans': 'upload', 'account-export-plans': 'download', 'cloud-sign-out': 'logout'
   })) $(id).insertAdjacentHTML('afterbegin', icon(name));

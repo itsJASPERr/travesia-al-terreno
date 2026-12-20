@@ -93,16 +93,28 @@
   .intro { display: flex; align-items: end; justify-content: space-between; gap: 25px; padding: 43px 0 27px; }
   .intro p { color: var(--muted); margin-top: 12px; font-size: 1rem; }
   .planner-context {
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: 13px;
-    margin-top: 17px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line);
+    display: grid; gap: 6px; margin-top: 17px; padding: 9px 12px; background: var(--card); border: 1px solid var(--line);
     border-radius: 13px;
   }
-  .planner-context-label { display: flex; align-items: center; gap: 6px; }
+  .planner-context-row { display: grid; grid-template-columns: minmax(132px, auto) minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+  .planner-context-label { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-size: .8rem; font-weight: 650; }
   .planner-context-label .icon { width: 15px; height: 15px; color: var(--green); }
-  .planner-space-selector .field { background: var(--pale); border-color: #c9d7c8; color: var(--pine); }
-  .planner-plan-controls { display: flex; align-items: center; gap: 6px; }
-  .planner-plan-controls .icon-button { flex: none; width: 42px; height: 42px; border: 1px solid var(--line); }
-  .planner-context + .intro { padding-top: 25px; }
+  .planner-tablist {
+    display: flex; align-items: center; gap: 6px; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain;
+    padding: 4px; scroll-padding-inline: 4px; scroll-snap-type: x proximity;
+    scrollbar-width: thin; scrollbar-color: #b7c5b9 transparent;
+  }
+  .planner-tab {
+    flex: 0 0 auto; max-width: min(220px, 85%); min-height: 35px; padding: 5px 11px; overflow: hidden;
+    border: 1px solid var(--line); border-radius: 9px; background: #fafaf5; color: var(--muted);
+    font-size: .86rem; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; scroll-snap-align: start;
+  }
+  .planner-tab:focus-visible { outline-offset: -3px; }
+  .planner-tab[aria-selected="true"] { background: var(--pale); border-color: #bdd1bf; color: var(--pine); }
+  .planner-workspace-tab[aria-selected="true"] { background: var(--pine); border-color: var(--pine); color: var(--card); }
+  .planner-workspace-tab[aria-selected="true"]:focus-visible { outline-color: var(--card); }
+  #planner-copy-plan { width: 37px; height: 37px; border: 1px solid var(--line); }
+  #plan-tab-panel > .intro { padding-top: 25px; }
   .preset { flex: 0 0 207px; }
   .field-label { display: block; font-size: .8rem; font-weight: 650; margin-bottom: 6px; }
   .preset select { width: 100%; padding: 9px 12px; border: 1px solid #dadfd3; border-radius: 9px; background: var(--card); font-size: .87rem; }
@@ -449,8 +461,10 @@
     th:first-child, td:first-child { padding-left: 12px; }
     th:last-child, td:last-child { padding-right: 12px; }
   }
-  @media (max-width: 530px) {
-    .planner-context { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  @media (max-width: 590px) {
+    .planner-context { gap: 6px; padding: 9px; }
+    .planner-context-row { grid-template-columns: minmax(0, 1fr) auto; gap: 1px 5px; }
+    .planner-context-label { grid-column: 1 / -1; padding-left: 4px; }
   }
   @media (max-width: 360px) {
     #save-current-plan .header-action-label { display: none; }
@@ -463,7 +477,8 @@
     .navigation-menu summary, .main-navigation a, .group-section-nav button, .groups-view .button, .groups-view .icon-button { min-height: 44px; }
     .navigation-menu summary { width: 44px; }
     .group-row-actions .icon-button, .group-inline-actions .icon-button { width: 44px; }
-    .saved-plan-actions .icon-button, .planner-plan-controls .icon-button { width: 44px; }
+    .saved-plan-actions .icon-button, #planner-copy-plan { width: 44px; }
+    .planner-tab { min-height: 44px; }
     .button, .split-button, .icon-button:not(.auto-button), .party-controls button { min-height: 42px; }
     .count-step { width: 32px; height: 42px; }
     .field, select, .party-name { font-size: 16px; }
@@ -532,22 +547,17 @@
 </main>
 <main class="wrap" id="planner-view">
   <section class="planner-context" aria-label="Espacio y plan">
-    <div class="planner-space-selector">
-      <label class="field-label planner-context-label" for="planner-space">Espacio de trabajo</label>
-      <select class="field" id="planner-space">
-        <option value="">Mis planes personales</option>
-      </select>
+    <div class="planner-context-row">
+      <span class="planner-context-label" id="planner-space-label">Espacio de trabajo</span>
+      <div class="planner-tablist" id="planner-space" role="tablist" aria-labelledby="planner-space-label"></div>
     </div>
-    <div>
-      <label class="field-label planner-context-label" for="planner-plan">Plan</label>
-      <div class="planner-plan-controls">
-        <select class="field" id="planner-plan" disabled>
-          <option value="">Borrador sin nombre</option>
-        </select>
-        <button class="icon-button plan-action-icon" id="planner-copy-plan" type="button" aria-label="Guardar una copia" data-tooltip="Guardar una copia" aria-haspopup="dialog" hidden></button>
-      </div>
+    <div class="planner-context-row" id="workspace-tab-panel" role="tabpanel" aria-label="Planes del espacio de trabajo">
+      <span class="planner-context-label" id="planner-plans-label">Plan</span>
+      <div class="planner-tablist" id="planner-plan" role="tablist" aria-labelledby="planner-plans-label"></div>
+      <button class="icon-button plan-action-icon" id="planner-copy-plan" type="button" aria-label="Guardar una copia" data-tooltip="Guardar una copia" aria-haspopup="dialog" hidden></button>
     </div>
   </section>
+  <div id="plan-tab-panel" role="tabpanel" aria-label="Planificador de pagos">
   <div class="intro">
     <div>
       <h1>Planificador de pagos</h1>
@@ -640,6 +650,7 @@
     </div>
   </div>
   <footer class="footer"><span id="preset-note"></span></footer>
+  </div>
 </main>
 <main class="wrap groups-view" id="groups-view" hidden>
   <section class="group-gate" id="group-gate" aria-labelledby="groups-sign-in-title">
@@ -930,9 +941,8 @@
     const group = groups.find((entry) => entry.id === groupId);
     currentGroup.hidden = !group;
     setText(currentGroup, group?.name ?? '');
-    $('planner-space').value = groupId ?? '';
-    $('planner-plan').value = currentKey ?? '';
-    $('planner-plan').options[0].disabled = Boolean(currentKey);
+    selectPlannerTab('planner-space', groupId ?? '');
+    selectPlannerTab('planner-plan', currentKey ?? '');
     $('planner-copy-plan').hidden = !currentKey;
     const messages = { saved: 'Borrador guardado', error: 'No se pudo guardar el borrador', initial: 'Guardado automático activado' };
     const draftMessage = messages[draftState];
@@ -1013,6 +1023,93 @@
     return plans;
   }
 
+  function plannerTabPanel(id) {
+    return id === 'planner-space' ? 'workspace-tab-panel' : 'plan-tab-panel';
+  }
+
+  function fillPlannerTabs(id, entries) {
+    const list = $(id);
+    const previous = Array.from(list.children);
+    if (previous.length === entries.length && entries.every(({ key, name, disabled }, index) =>
+      previous[index].dataset.tabKey === key && previous[index].textContent === name
+      && previous[index].disabled === Boolean(disabled))) return;
+    const focusedKey = list.contains(document.activeElement) ? document.activeElement.dataset.tabKey : undefined;
+    list.replaceChildren(...entries.map(({ key, name, disabled }, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = id === 'planner-space' ? 'planner-tab planner-workspace-tab' : 'planner-tab';
+      button.id = id + '-tab-' + index;
+      button.dataset.tabKey = key;
+      button.textContent = name;
+      button.title = name;
+      button.disabled = Boolean(disabled);
+      button.tabIndex = -1;
+      button.setAttribute('role', 'tab');
+      button.setAttribute('aria-controls', plannerTabPanel(id));
+      button.setAttribute('aria-selected', 'false');
+      return button;
+    }));
+    const focused = Array.from(list.children).find((button) => button.dataset.tabKey === focusedKey && !button.disabled);
+    focused?.focus({ preventScroll: true });
+  }
+
+  function revealPlannerTab(tab) {
+    const list = tab.parentElement;
+    if (!list.clientWidth) return;
+    const viewport = list.getBoundingClientRect();
+    const item = tab.getBoundingClientRect();
+    if (item.left < viewport.left + 4 || item.right > viewport.right - 4) {
+      list.scrollLeft += item.left - viewport.left - 4;
+    }
+  }
+
+  function selectPlannerTab(id, key) {
+    const list = $(id);
+    const tabs = Array.from(list.children);
+    const exact = tabs.find((button) => button.dataset.tabKey === key);
+    const selected = exact ?? tabs[0];
+    if (id === 'planner-plan' && tabs.length) tabs[0].hidden = Boolean(key && exact);
+    if (!selected || selected.getAttribute('aria-selected') === 'true') return;
+    const focus = list.contains(document.activeElement) ? document.activeElement : selected;
+    for (const tab of tabs) {
+      tab.setAttribute('aria-selected', String(tab === selected));
+      tab.tabIndex = !tab.disabled && tab === focus ? 0 : -1;
+    }
+    $(plannerTabPanel(id)).setAttribute('aria-labelledby', selected.id);
+    revealPlannerTab(selected);
+  }
+
+  function revealSelectedPlannerTabs() {
+    for (const tab of $('planner-view').querySelectorAll('.planner-tab[aria-selected="true"]')) revealPlannerTab(tab);
+  }
+
+  function bindPlannerTabs(id, activate) {
+    const list = $(id);
+    list.addEventListener('click', (event) => {
+      const tab = event.target.closest('[role="tab"]');
+      if (tab && tab.getAttribute('aria-selected') !== 'true') activate(tab.dataset.tabKey);
+    });
+    list.addEventListener('keydown', (event) => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      const tabs = Array.from(list.querySelectorAll('button:not(:disabled):not([hidden])'));
+      const index = tabs.indexOf(event.target);
+      if (index < 0) return;
+      event.preventDefault();
+      const step = event.key === 'ArrowRight' ? 1 : -1;
+      const next = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs.at(-1) : tabs[(index + step + tabs.length) % tabs.length];
+      tabs[index].tabIndex = -1;
+      next.tabIndex = 0;
+      next.focus({ preventScroll: true });
+      revealPlannerTab(next);
+    });
+    list.addEventListener('focusout', (event) => {
+      if (list.contains(event.relatedTarget)) return;
+      for (const tab of list.children) {
+        tab.tabIndex = !tab.disabled && tab.getAttribute('aria-selected') === 'true' ? 0 : -1;
+      }
+    });
+  }
+
   function refreshNamedPlans() {
     const list = $('saved-plans');
     const empty = $('saved-plans-empty');
@@ -1024,10 +1121,8 @@
       namedPlans = null;
     }
     if (!cloudUid && namedPlans) reconcileLoadedPlan(namedPlans, previous);
-    const selector = $('planner-plan');
     const placeholder = cloudUid && !namedPlans ? 'Cargando los planes…' : 'Borrador sin nombre';
-    selector.replaceChildren(new Option(placeholder, ''), ...(namedPlans ?? []).map(({ name, key }) => new Option(name, key)));
-    selector.disabled = !namedPlans?.length;
+    fillPlannerTabs('planner-plan', [{ key: '', name: placeholder, disabled: Boolean(cloudUid && !namedPlans) }, ...(namedPlans ?? [])]);
     empty.hidden = Boolean(namedPlans?.length);
     $('export-browser-plans').hidden = Boolean(cloudUid || !namedPlans?.length);
     const problem = groupId ? groupLibraries.get(groupId)?.problem : cloudLoadProblem;
@@ -1742,14 +1837,7 @@
   function refreshGroups() {
     const active = groups.find(({ id }) => id === groupId);
     const sorted = [...groups].sort((a, b) => a.name.localeCompare(b.name, 'es-AR'));
-    const workspace = $('planner-space');
-    workspace.replaceChildren(new Option('Mis planes personales', ''));
-    if (sorted.length) {
-      const grouped = document.createElement('optgroup');
-      grouped.label = 'Mis grupos';
-      grouped.append(...sorted.map(({ id, name }) => new Option(name, id)));
-      workspace.append(grouped);
-    }
+    fillPlannerTabs('planner-space', [{ key: '', name: 'Mis planes personales' }, ...sorted.map(({ id, name }) => ({ key: id, name }))]);
     const description = active ? 'Los cambios en estos planes se comparten con el grupo.'
       : cloudUid ? 'Tus planes personales se sincronizan con tu cuenta.'
       : 'Abrí los planes guardados en este navegador.';
@@ -1916,7 +2004,10 @@
   function showEditorGate(message = '', action = '') {
     const blocked = !showingGroups && Boolean(message);
     $('plan-route-gate').hidden = !blocked;
-    $('planner-view').hidden = showingGroups || blocked;
+    const planner = $('planner-view');
+    const wasHidden = planner.hidden;
+    planner.hidden = showingGroups || blocked;
+    if (wasHidden && !planner.hidden) requestAnimationFrame(revealSelectedPlannerTabs);
     $('header-plan').hidden = showingGroups || blocked;
     $('header-actions').hidden = showingGroups || blocked;
     $('site-header').toggleAttribute('data-route-waiting', blocked);
@@ -2037,7 +2128,9 @@
     pendingEditorRoute = null;
     writeRoute(editorRoute());
     renderNavigation();
-    ($('planner-plan').disabled ? $('planner-space') : $('planner-plan')).focus();
+    const tab = $('planner-plan').querySelector('[aria-selected="true"]:not(:disabled)')
+      ?? $('planner-space').querySelector('[aria-selected="true"]');
+    tab?.focus({ preventScroll: true });
   }
 
   function applyCloudAccount(user) {
@@ -2956,8 +3049,8 @@
   $('close-save-plan').innerHTML = icon('close');
   $('navigation-trigger').innerHTML = icon('menu');
   $('planner-copy-plan').innerHTML = icon('copy');
-  $('planner-space').labels[0].insertAdjacentHTML('afterbegin', icon('people'));
-  $('planner-plan').labels[0].insertAdjacentHTML('afterbegin', icon('file'));
+  $('planner-space-label').insertAdjacentHTML('afterbegin', icon('people'));
+  $('planner-plans-label').insertAdjacentHTML('afterbegin', icon('file'));
   $('new-plan').insertAdjacentHTML('afterbegin', icon('plus'));
   $('save-current-plan').insertAdjacentHTML('afterbegin', icon('saved'));
   $('rename-plan-submit').innerHTML = icon('saved');
@@ -2989,18 +3082,17 @@
   $('my-plans').addEventListener('click', openPlans);
   $('new-plan').addEventListener('click', () => createNewPlan());
   $('planner-copy-plan').addEventListener('click', () => openSavePlanDialog(true));
-  $('planner-space').addEventListener('change', (event) => {
-    const id = event.target.value || null;
+  bindPlannerTabs('planner-space', (value) => {
+    const id = value || null;
     if (id && !groups.some((group) => group.id === id)) {
-      event.target.value = groupId ?? '';
+      refreshGroups();
       return;
     }
     if (id === groupId) return;
     switchGroup(id);
     rememberEditorRoute(true);
   });
-  $('planner-plan').addEventListener('change', (event) => {
-    const key = event.target.value;
+  bindPlannerTabs('planner-plan', (key) => {
     if (!key || key === activePlanKey) return;
     if (loadNamedPlan(key)) rememberEditorRoute(true);
     else {
@@ -3049,7 +3141,7 @@
     switchGroup(null);
     writeRoute(editorRoute(), true);
     renderNavigation();
-    $('planner-space').focus();
+    $('planner-space').querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
   });
   window.addEventListener('hashchange', renderNavigation);
   window.addEventListener('popstate', renderNavigation);
@@ -3224,6 +3316,7 @@
   });
   window.addEventListener('resize', () => {
     if (!$('save-tooltip').hidden) positionSaveTooltip();
+    revealSelectedPlannerTabs();
   });
   $('close-plans').addEventListener('click', () => $('plans-dialog').close());
   $('close-save-plan').addEventListener('click', () => $('save-plan-dialog').close());

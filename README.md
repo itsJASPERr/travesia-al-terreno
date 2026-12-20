@@ -2,9 +2,9 @@
 
 Abrí [Travesía al Terreno](https://itsjasperr.github.io/travesia-al-terreno/) para planificar el precio del terreno, la seña, las cuotas y el aporte de cada parte. Los dos planes iniciales usan datos ficticios. Podés seguir trabajando con los planes guardados en tu navegador o ingresar con Google en **Mis planes** para guardarlos en tu cuenta.
 
-Usá **Espacio de trabajo** para cambiar entre tus planes personales y los de tus grupos. Elegí el plan en el selector **Plan** o hacé clic en su título en **Mis planes**.
+Usá las pestañas de **Espacio de trabajo** para cambiar entre tus planes personales y los de tus grupos. Elegí una pestaña de **Plan** o hacé clic en su título en **Mis planes**. En el celular, deslizá las filas horizontalmente para ver más pestañas.
 
-Usá **Guardar** en el encabezado para guardar el plan actual. Si el borrador todavía no tiene nombre, se abre un cuadro para nombrarlo. El botón junto al selector **Plan** guarda una copia con otro nombre. El borrador se guarda a medida que editás y el autoguardado del plan con nombre se ejecuta cada 30 segundos.
+Usá **Guardar** en el encabezado para guardar el plan actual. Si el borrador todavía no tiene nombre, se abre un cuadro para nombrarlo. El botón junto a las pestañas de **Plan** guarda una copia con otro nombre. El borrador se guarda a medida que editás y el autoguardado del plan con nombre se ejecuta cada 30 segundos.
 
 Hacé clic en el nombre de un plan guardado en el encabezado para cambiarlo. Confirmá con Enter o el botón de guardar el nombre. El plan conserva sus datos y su acceso fijado. **Nuevo plan** crea un plan vacío en el espacio que estés usando y le pone un nombre inspirado en un animal fantástico.
 

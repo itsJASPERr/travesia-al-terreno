@@ -8,7 +8,9 @@ service cloud.firestore {
     function validPlan() {
       let plan = request.resource.data;
       let fields = ['name', 'state', 'pinned', 'revision', 'updatedAt'];
-      return plan.keys().hasAll(fields) && plan.keys().hasOnly(fields)
+      let generation = plan.get('generation', null);
+      return plan.keys().hasAll(fields) && plan.keys().hasOnly(fields.concat(['generation']))
+        && (generation == null || (generation is string && generation.size() == 36))
         && plan.name is string && plan.name.size() > 0 && plan.name.size() <= 80
         && plan.state is string && plan.state.size() > 0 && plan.state.size() <= 250000
         && plan.pinned is bool && plan.revision is int && plan.updatedAt is timestamp;
@@ -19,7 +21,7 @@ service cloud.firestore {
     }
 
     function validPlanUpdate() {
-      return validPlan() && (
+      return validPlan() && request.resource.data.get('generation', null) == resource.data.get('generation', null) && (
         (request.resource.data.revision == resource.data.revision + 1 && request.resource.data.updatedAt == request.time)
         || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pinned'])
       );
@@ -43,6 +45,7 @@ service cloud.firestore {
       allow read: if isOwner(userId);
       allow create: if isOwner(userId) && validPlanCreate();
       allow update: if isOwner(userId) && validPlanUpdate();
+      allow delete: if isOwner(userId);
     }
 
     match /groups/{groupId} {
@@ -53,12 +56,16 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberEmails']);
 
       match /plans/{planId} {
+        function group() {
+          return get(/databases/$(database)/documents/groups/$(groupId)).data;
+        }
         function isMember() {
-          return canAccess(get(/databases/$(database)/documents/groups/$(groupId)).data);
+          return request.auth != null && canAccess(group());
         }
         allow read: if isMember();
         allow create: if isMember() && validPlanCreate();
         allow update: if isMember() && validPlanUpdate();
+        allow delete: if request.auth != null && isOwner(group().ownerUid);
       }
     }
   }

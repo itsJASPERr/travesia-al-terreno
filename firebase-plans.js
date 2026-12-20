@@ -12,6 +12,8 @@ export function connectFirebase(config) {
     ? collection(database, 'groups', groupId, 'plans')
     : collection(database, 'users', uid, 'plans');
   const documentFor = (uid, key, groupId) => doc(collectionFor(uid, groupId), `plan-${encodeURIComponent(key)}`);
+  const matchesVersion = (record, revision, generation) =>
+    (record?.revision ?? null) === revision && (record?.generation ?? null) === generation;
 
   return {
     observeAccount(onChange, onError) {
@@ -38,22 +40,33 @@ export function connectFirebase(config) {
       return updateDoc(doc(groups, groupId), { memberEmails: add ? arrayUnion(email) : arrayRemove(email) });
     },
     watchPlans(uid, onChange, onError, groupId) {
-      return onSnapshot(collectionFor(uid, groupId), (snapshot) => {
+      return onSnapshot(collectionFor(uid, groupId), { includeMetadataChanges: true }, (snapshot) => {
         onChange(snapshot.docs.map((plan) => {
-          const { name, state, revision, pinned, updatedAt } = plan.data({ serverTimestamps: 'estimate' });
-          return { name, snapshot: state, revision, pinned, savedAt: updatedAt?.toMillis() ?? 0 };
-        }));
+          const { name, state, revision, pinned, updatedAt, generation = null } = plan.data({ serverTimestamps: 'estimate' });
+          return { name, snapshot: state, revision, generation, pinned, savedAt: updatedAt?.toMillis() ?? 0 };
+        }), !snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites);
       }, onError);
     },
-    savePlan(uid, key, { name, snapshot, expectedRevision, pinned = false }, groupId) {
+    savePlan(uid, key, { name, snapshot, expectedRevision, expectedGeneration = null, pinned = false }, groupId) {
       const ref = documentFor(uid, key, groupId);
       return runTransaction(database, async (transaction) => {
         const existing = (await transaction.get(ref)).data();
-        if ((existing?.revision ?? null) !== expectedRevision) return null;
+        if (!matchesVersion(existing, expectedRevision, expectedGeneration)) return null;
         const revision = (expectedRevision ?? 0) + 1;
         const savedPin = existing?.pinned ?? pinned;
-        transaction.set(ref, { name, state: snapshot, revision, pinned: savedPin, updatedAt: serverTimestamp() });
-        return { name, snapshot, revision, pinned: savedPin, savedAt: Date.now() };
+        const generation = existing ? existing.generation ?? null : crypto.randomUUID();
+        transaction.set(ref, { name, state: snapshot, revision, ...(generation ? { generation } : {}), pinned: savedPin, updatedAt: serverTimestamp() });
+        return { name, snapshot, revision, generation, pinned: savedPin, savedAt: Date.now() };
+      });
+    },
+    deletePlan(uid, key, { revision, generation = null }, groupId) {
+      const ref = documentFor(uid, key, groupId);
+      return runTransaction(database, async (transaction) => {
+        const existing = (await transaction.get(ref)).data();
+        if (!existing) return true;
+        if (!matchesVersion(existing, revision, generation)) return false;
+        transaction.delete(ref);
+        return true;
       });
     },
     pinPlan(uid, key, pinned, groupId) {

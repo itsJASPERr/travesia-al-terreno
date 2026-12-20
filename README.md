@@ -6,6 +6,8 @@ Usá **Guardar** en el encabezado para guardar el plan actual. Si todavía no ti
 
 Usá **Fijar** en **Mis planes** para abrir un plan desde el encabezado. Ahí también podés ver qué plan está activo y si el borrador se guardó. Al editar un reparto, podés trabar hasta dos aportes con el candado para que conserven su monto al mover los deslizadores.
 
+Para borrar un plan guardado, elegí **Eliminar** junto al plan en **Mis planes** y confirmá. Si lo estabas editando, los cambios pendientes quedan como borrador sin nombre. En un grupo, solo la persona que lo creó puede eliminar planes compartidos.
+
 ## Importar planes locales
 
 En el navegador donde los guardaste, abrí **Mis planes**, ingresá con Google y abrí **Importar planes de este navegador**. Marcá los planes que querés copiar y elegí **Importar seleccionados**. Se conservan las copias locales y se omiten los nombres que ya existen en tu cuenta.

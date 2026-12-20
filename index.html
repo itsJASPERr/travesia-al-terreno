@@ -750,10 +750,10 @@
       </div>
       <div>
         <div class="group-section-nav" role="group" aria-label="Contenido del grupo">
-          <button type="button" id="group-members-tab" aria-pressed="true" aria-controls="group-members-panel">Miembros</button>
-          <button type="button" id="group-plans-tab" aria-pressed="false" aria-controls="group-plans-panel">Planes</button>
+          <button type="button" id="group-members-tab" aria-pressed="false" aria-controls="group-members-panel">Miembros</button>
+          <button type="button" id="group-plans-tab" aria-pressed="true" aria-controls="group-plans-panel">Planes</button>
         </div>
-        <section id="group-plans-panel" aria-label="Planes compartidos" hidden>
+        <section id="group-plans-panel" aria-label="Planes compartidos">
           <div class="group-plan-tools">
             <button class="button primary" type="button" id="group-new-plan">Nuevo plan</button>
             <button class="button" type="button" id="group-copy-toggle" aria-expanded="false" aria-controls="group-copy-form">Copiar plan personal</button>
@@ -770,7 +770,7 @@
           <p class="help" id="group-plans-empty" role="status"></p>
           <ul class="group-plan-list" id="group-plan-list"></ul>
         </section>
-        <section id="group-members-panel" aria-label="Miembros del grupo">
+        <section id="group-members-panel" aria-label="Miembros del grupo" hidden>
           <p class="help group-members-help">Los miembros pueden editar los planes y ver los correos del grupo.</p>
           <ul class="group-member-list" id="group-member-list"></ul>
           <div class="group-remove-confirm" id="group-remove-confirm" hidden>
@@ -1892,10 +1892,9 @@
 
   function resetGroupDetail() {
     setGroupForm('create', false);
+    setGroupForm('copy', false);
     closeGroupInvite();
-    memberToRemove = '';
-    $('group-remove-confirm').hidden = true;
-    setGroupTab('members');
+    setGroupTab('plans');
   }
 
   function refreshGroupCopyOptions() {

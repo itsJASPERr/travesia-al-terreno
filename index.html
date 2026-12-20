@@ -124,6 +124,15 @@
   .save-tooltip { position: absolute; z-index: 5; top: 100%; left: 0; width: max-content; max-width: min(252px, calc(100vw - 24px)); padding: 9px 11px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 14px #2637251a; color: var(--ink); font-size: .77rem; }
   .save-tooltip p + p { margin-top: 4px; }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .action-toast {
+    position: fixed; z-index: 10; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));
+    max-width: min(360px, calc(100vw - 24px)); overflow-wrap: anywhere; pointer-events: none;
+  }
+  .action-toast:not(:empty) {
+    padding: 9px 14px; border: 1px solid #365d49; border-radius: 10px; background: var(--pine); color: var(--card);
+    box-shadow: 0 4px 16px #26372530; font-size: .87rem; font-weight: 650;
+  }
+  .action-feedback[data-success] { padding: 8px 10px; border-radius: 8px; background: var(--pale); color: var(--pine); }
   .pinned-plans { display: flex; align-items: baseline; gap: 7px; padding-bottom: 4px; }
   .pinned-list { min-width: 0; display: flex; gap: 5px; overflow-x: auto; padding: 3px; }
   .pinned-list .button { display: block; flex: 0 0 auto; min-height: 25px; padding: 2px 8px; max-width: min(100%, 240px); overflow: hidden; text-overflow: ellipsis; }
@@ -720,7 +729,7 @@
 <main class="wrap groups-view" id="groups-view" hidden>
   <section class="group-gate" id="invitation-view" aria-labelledby="invitation-title" hidden>
     <h1 id="invitation-title" tabindex="-1">Invitación a un grupo</h1>
-    <p class="help" id="invitation-status" role="status"></p>
+    <p class="help action-feedback" id="invitation-status" role="status"></p>
     <div class="invitation-actions">
       <button class="button primary" id="invitation-sign-in" type="button" hidden>Ingresar con Google</button>
       <button class="button" id="invitation-sign-out" type="button" hidden>Cerrar sesión</button>
@@ -835,7 +844,7 @@
       <div class="invitation-actions">
         <button class="button primary" id="group-invite-copy" type="button">Copiar enlace</button>
       </div>
-      <p class="help" id="group-invite-copy-status" role="status"></p>
+      <p class="help action-feedback" id="group-invite-copy-status" role="status"></p>
     </div>
   </div>
 </dialog>
@@ -900,6 +909,7 @@
     <div class="dialog-foot"><button class="button" type="button" id="clear-split">Borrar aportes fijos</button><div><button class="button primary" type="submit">Aplicar reparto</button></div></div>
   </form>
 </dialog>
+<div class="action-toast" id="action-toast" role="status" aria-atomic="true"></div>
 <script type="application/json" id="firebase-web-config">{"apiKey":"AIzaSyAi6P_U3iwiehWI6jICumm7yHYNmaanUL0","authDomain":"travesia-al-terreno.firebaseapp.com","projectId":"travesia-al-terreno","appId":"1:117634715276:web:5c8c4e29d9f62e3739f5a9"}</script>
 <script>
 (() => {
@@ -1482,12 +1492,19 @@
     }
   }
 
+  function showActionToast(message) {
+    window.clearTimeout(actionToastTimer);
+    const toast = $('action-toast');
+    setText(toast, message);
+    if (message) actionToastTimer = window.setTimeout(() => setText(toast, ''), 4500);
+  }
+
   function showHeaderPlanNotice(message, error = false) {
     const notice = $('header-plan-notice');
-    setText(notice, message);
-    notice.hidden = !message;
+    setText(notice, error ? message : '');
+    notice.hidden = !error || !message;
     notice.classList.toggle('error', error);
-    notice.classList.toggle('sr-only', !error);
+    if (!error && message) showActionToast(message);
   }
 
   function openPlanNameEditor() {
@@ -1886,7 +1903,8 @@
   function showGroupStatus(message, error = false) {
     const status = $('group-status');
     status.classList.toggle('error', error);
-    setText(status, message);
+    setText(status, error ? message : '');
+    if (!error && message) showActionToast(message);
   }
 
   function plansForGroup(id) {
@@ -2020,7 +2038,9 @@
     else if (!invite) message = 'Este enlace ya no está disponible para esta cuenta. Verificá que estés usando el correo invitado.';
     else if (canRespond) message = 'Pendiente. Aceptá la invitación para acceder al grupo y a sus planes.';
     else message = `Invitación ${invitationStatuses[invite.status].toLocaleLowerCase('es-AR')}.`;
-    setText($('invitation-status'), message);
+    const status = $('invitation-status');
+    status.toggleAttribute('data-success', invite?.status === 'accepted' || invite?.status === 'declined');
+    setText(status, message);
   }
 
   function refreshGroupPlanList() {
@@ -2420,6 +2440,7 @@
       else rememberEditorRoute();
       return;
     }
+    showActionToast('');
     $('account-menu').open = false;
     if ($('import-plans-dialog').open) $('import-plans-dialog').close();
     stopCloudPlans?.();
@@ -3345,6 +3366,7 @@
   let plan = loadPlan();
   let namedPlans = null;
   let namedSaveProblem = '';
+  let actionToastTimer;
   let deleteRequest = null;
   let saveTooltipPinned = false;
   let result;
@@ -3596,13 +3618,20 @@
     return link.href;
   }
 
-  function showInviteLink(invite) {
+  function showInviteCopyStatus(message, success = false) {
+    const feedback = $('group-invite-copy-status');
+    feedback.toggleAttribute('data-success', success);
+    setText(feedback, message);
+  }
+
+  function showInviteLink(invite, created = false) {
     if (!$('group-invite-dialog').open || invitedGroupId !== invite.groupId) return;
     sharedInvitation = invite;
     $('group-invite-form').hidden = true;
     $('group-invite-share').hidden = false;
     $('group-invite-link').value = invitationLink(invite.attempt);
-    setText($('group-invite-copy-status'), 'Invitación pendiente. Compartí el enlace con el correo invitado.');
+    showInviteCopyStatus(created ? 'Invitación creada. Compartí el enlace con el correo invitado.'
+      : 'Invitación pendiente. Compartí el enlace con el correo invitado.', created);
     $('group-invite-copy').focus();
   }
 
@@ -3634,7 +3663,7 @@
     showGroupInviteError('');
     try {
       const invite = await cloud.createInvitation(group, email);
-      if (uid === cloudUid) showInviteLink(invite);
+      if (uid === cloudUid) showInviteLink(invite, true);
     } catch {
       if (uid === cloudUid && id === invitedGroupId) {
         const duplicate = pending();
@@ -3649,20 +3678,22 @@
 
   async function copyInvitation(invite, fromDialog = false) {
     const uid = cloudUid;
+    const route = location.hash;
     try {
       await navigator.clipboard.writeText(invitationLink(invite.attempt));
-      if (uid !== cloudUid) return;
-      if (fromDialog && sharedInvitation === invite) setText($('group-invite-copy-status'), 'Enlace copiado.');
-      else if (!fromDialog && selectedGroupId === invite.groupId) showGroupStatus('Enlace de invitación copiado.');
+      if (uid !== cloudUid || route !== location.hash) return;
+      if (fromDialog && sharedInvitation === invite) showInviteCopyStatus('Enlace copiado.', true);
+      else showGroupStatus('Enlace de invitación copiado.');
     } catch {
-      if (uid !== cloudUid || (fromDialog ? sharedInvitation !== invite : selectedGroupId !== invite.groupId)) return;
+      if (uid !== cloudUid || route !== location.hash || (fromDialog && sharedInvitation !== invite)) return;
       if (!fromDialog) {
         openGroupInvite(invite.groupId);
         showInviteLink(invite);
+        if (sharedInvitation !== invite) return;
       }
       $('group-invite-link').focus();
       $('group-invite-link').select();
-      setText($('group-invite-copy-status'), 'Copiá el enlace seleccionado.');
+      showInviteCopyStatus('Copiá el enlace seleccionado.');
     }
   }
 
@@ -3785,9 +3816,10 @@
       exportBrowserPlans();
     });
   }
-  $('save-current-plan').addEventListener('click', () => {
-    if (plan.savedName) writeNamedPlan(plan.savedName);
-    else openSavePlanDialog();
+  $('save-current-plan').addEventListener('click', async () => {
+    const name = plan.savedName;
+    if (!name) openSavePlanDialog();
+    else if (await writeNamedPlan(name)) showHeaderPlanNotice(`Guardaste «${name}».`);
   });
   $('save-state').addEventListener('pointerenter', (event) => {
     if (event.pointerType !== 'touch') showSaveTooltip();

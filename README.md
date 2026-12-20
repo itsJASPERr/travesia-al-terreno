@@ -1,12 +1,12 @@
 # Travesía al Terreno
 
-Abrí [Travesía al Terreno](https://itsjasperr.github.io/travesia-al-terreno/) para planificar el precio del terreno, la seña, las cuotas y el aporte de cada parte. Los dos planes iniciales usan datos ficticios. Podés seguir trabajando con los planes guardados en tu navegador o elegir **Ingresá** en el encabezado para guardar planes en tu cuenta de Google.
+Abrí [Travesía al Terreno](https://itsjasperr.github.io/travesia-al-terreno/) para planificar el precio del terreno, la seña, las cuotas y el aporte de cada parte. El borrador inicial usa datos ficticios. Podés seguir trabajando con los planes guardados en tu navegador o abrir el menú de la derecha y elegir **Ingresar con Google** en **Cuenta**.
 
 Usá las pestañas de **Espacio de trabajo** para cambiar entre tus planes personales y los de tus grupos. Elegí una pestaña de **Plan** para cargarlo. En el celular, deslizá las filas horizontalmente para ver más pestañas.
 
 Usá el ícono **Guardar plan** en el encabezado para guardar. Si el borrador todavía no tiene nombre, se abre un cuadro para nombrarlo. En **Acciones del plan**, junto a las pestañas, podés guardar una copia con otro nombre. El borrador se guarda a medida que editás y el autoguardado del plan con nombre se ejecuta cada 30 segundos.
 
-Hacé clic en el nombre de un plan guardado en el encabezado para cambiarlo. Confirmá con Enter o el botón de guardar el nombre. El plan conserva sus datos y su acceso fijado. **Nuevo plan** crea un plan vacío en el espacio que estés usando y le pone un nombre inspirado en un animal fantástico.
+Elegí el nombre de un plan guardado en el encabezado para cambiarlo. En el celular se abre un cuadro de edición. Confirmá con Enter o el ícono de guardar el nombre. El plan conserva sus datos y su acceso fijado. **Nuevo plan** crea un plan vacío en el espacio que estés usando y le pone un nombre inspirado en un animal fantástico.
 
 Usá **Fijar** en **Acciones del plan** para abrir ese plan desde el encabezado. Ahí también podés ver qué plan está activo y si el borrador se guardó. Al editar un reparto, podés trabar hasta dos aportes con el candado para que conserven su monto al mover los deslizadores.
 
@@ -14,13 +14,13 @@ Para borrar un plan guardado, elegí **Eliminar plan** en **Acciones del plan** 
 
 ## Importar planes locales
 
-En el navegador donde los guardaste, ingresá con Google, abrí tu cuenta desde el encabezado y elegí **Importar planes locales**. Marcá los planes que querés copiar a tu cuenta personal y elegí **Importar seleccionados**. Se conservan las copias locales y se omiten los nombres que ya existen en tu cuenta.
+En el navegador donde los guardaste, ingresá con Google, abrí **Cuenta** al pie del menú y elegí **Importar planes locales**. Marcá los planes que querés copiar a tu cuenta personal y elegí **Importar seleccionados**. Se conservan las copias locales y se omiten los nombres que ya existen en tu cuenta.
 
 Para traer planes de otro navegador, elegí **Exportar planes locales** desde el menú de cuenta o desde **Acciones del plan** si todavía no ingresaste. Luego seleccioná el archivo en **Importar planes locales**.
 
 ## Grupos y planes compartidos
 
-Abrí **Grupos** desde el menú e ingresá con Google. Usá el ícono **Crear grupo** del encabezado o seleccioná uno existente. Usá **Invitar** y **Miembros** para dar o quitar acceso por correo. El grupo aparece cuando la otra persona entra con esa cuenta de Google.
+Abrí **Grupos** desde el menú e ingresá con Google. Usá el ícono **Crear grupo** del encabezado o seleccioná uno existente. La vista inicial es **Miembros**, donde podés ver quién tiene acceso. Usá **Invitar** para dar acceso por correo. El grupo aparece cuando la otra persona entra con esa cuenta de Google.
 
 En **Planes**, podés abrir, crear o fijar un plan compartido, o elegir **Copiar plan personal**. La copia conserva el plan personal y se omite si el grupo ya tiene un plan con ese nombre. **Planificador**, en el menú, vuelve al plan que estabas editando. Desde **Espacio de trabajo**, podés cambiar a **Mis planes personales**.
 

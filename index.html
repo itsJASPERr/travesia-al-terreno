@@ -608,7 +608,7 @@
         <button class="button quick-icon plan-action-icon" type="button" id="new-plan" aria-label="Nuevo plan" data-tooltip="Nuevo plan"></button>
         <button class="button primary quick-icon plan-action-icon" type="button" id="save-current-plan" aria-label="Guardar plan" data-tooltip="Guardar plan"></button>
       </div>
-      <button class="button quick-icon plan-action-icon" type="button" id="group-create-toggle" aria-label="Crear grupo" data-tooltip="Crear grupo" aria-expanded="false" aria-controls="group-create-form" hidden></button>
+      <button class="button quick-icon plan-action-icon" type="button" id="group-create-toggle" aria-label="Crear grupo" data-tooltip="Crear grupo" aria-haspopup="dialog" aria-controls="group-create-dialog" hidden></button>
       <button class="icon-button" id="navigation-trigger" type="button" aria-label="Abrir menú" title="Menú" aria-haspopup="dialog" aria-controls="navigation-menu" aria-expanded="false"></button>
     </div>
   </div>
@@ -796,14 +796,6 @@
   <div id="group-workspace" hidden>
     <div class="wrap">
       <a class="group-back" id="group-unavailable-back" href="#grupos" hidden>Tus grupos</a>
-      <form class="group-inline-form" id="group-create-form" hidden>
-        <label class="field-label" for="group-name">Nombre del grupo</label>
-        <div class="group-inline-actions">
-          <input class="field" id="group-name" maxlength="80" required>
-          <button class="button primary" id="group-create-submit" type="submit">Crear</button>
-          <button class="icon-button" type="button" id="group-create-cancel" aria-label="Cancelar creación del grupo"></button>
-        </div>
-      </form>
     </div>
     <section class="wrap group-directory" id="group-directory" aria-labelledby="group-directory-title">
       <h2 id="group-directory-title">Tus grupos</h2>
@@ -863,6 +855,22 @@
     </section>
   </div>
 </main>
+<dialog id="group-create-dialog" aria-labelledby="group-create-title">
+  <div class="pad">
+    <div class="dialog-head">
+      <h2 id="group-create-title">Crear grupo</h2>
+      <button class="icon-button" type="button" id="group-create-cancel" aria-label="Cancelar creación del grupo"></button>
+    </div>
+    <form class="plan-save-form" id="group-create-form">
+      <label class="field-label" for="group-name">Nombre del grupo</label>
+      <div class="plan-save-row">
+        <input class="field" id="group-name" maxlength="80" autocomplete="off" required autofocus>
+        <button class="button primary" id="group-create-submit" type="submit">Crear</button>
+      </div>
+      <p class="help error" id="group-create-error" role="status" hidden></p>
+    </form>
+  </div>
+</dialog>
 <dialog id="group-invite-dialog" aria-labelledby="group-invite-title" aria-describedby="group-invite-target">
   <div class="pad">
     <div class="dialog-head">
@@ -2009,9 +2017,9 @@
     }));
   }
 
-  function setGroupForm(name, open) {
-    $('group-' + name + '-form').hidden = !open;
-    $('group-' + name + '-toggle').setAttribute('aria-expanded', String(open));
+  function setGroupCopyForm(open) {
+    $('group-copy-form').hidden = !open;
+    $('group-copy-toggle').setAttribute('aria-expanded', String(open));
   }
 
   function setGroupTab(tab) {
@@ -2022,12 +2030,12 @@
     if (tab === 'plans') {
       memberToRemove = '';
       $('group-remove-confirm').hidden = true;
-    } else setGroupForm('copy', false);
+    } else setGroupCopyForm(false);
   }
 
   function resetGroupDetail() {
-    setGroupForm('create', false);
-    setGroupForm('copy', false);
+    $('group-create-dialog').close();
+    setGroupCopyForm(false);
     closeGroupInvite();
     setGroupTab('plans');
   }
@@ -2486,6 +2494,7 @@
     if (changed || groupPageChanged) {
       closePlanNameEditor();
       if (!groupsPage) {
+        $('group-create-dialog').close();
         closeGroupInvite();
         selectedGroupId = null;
       }
@@ -3672,41 +3681,73 @@
   $('group-members-tab').addEventListener('click', () => setGroupTab('members'));
   $('private-new-plan').addEventListener('click', () => createNewPlan(null, true));
   $('group-new-plan').addEventListener('click', () => createNewPlan(selectedGroupId, true));
-  for (const [name, input] of Object.entries({ create: 'group-name', copy: 'group-copy-plan' })) {
-    $('group-' + name + '-toggle').addEventListener('click', () => {
-      const open = $('group-' + name + '-form').hidden;
-      setGroupForm(name, open);
-      showGroupStatus('');
-      if (open) $(input).focus();
-    });
-    $('group-' + name + '-cancel').addEventListener('click', () => {
-      setGroupForm(name, false);
-      showGroupStatus('');
-      $('group-' + name + '-toggle').focus();
-    });
+  $('group-copy-toggle').addEventListener('click', () => {
+    const open = $('group-copy-form').hidden;
+    setGroupCopyForm(open);
+    showGroupStatus('');
+    if (open) $('group-copy-plan').focus();
+  });
+  $('group-copy-cancel').addEventListener('click', () => {
+    setGroupCopyForm(false);
+    showGroupStatus('');
+    $('group-copy-toggle').focus();
+  });
+
+  function showGroupCreateError(message) {
+    const notice = $('group-create-error');
+    setText(notice, message);
+    notice.hidden = !message;
   }
+
+  $('group-create-toggle').addEventListener('click', () => {
+    const dialog = $('group-create-dialog');
+    if (!cloudUid || !showingGroups || dialog.open || $('group-create-submit').disabled) return;
+    $('group-create-form').reset();
+    showGroupCreateError('');
+    showGroupStatus('');
+    dialog.showModal();
+  });
+  $('group-create-cancel').addEventListener('click', () => $('group-create-dialog').close());
+  $('group-create-dialog').addEventListener('cancel', (event) => {
+    if ($('group-create-submit').disabled) event.preventDefault();
+  });
+  $('group-name').addEventListener('input', () => showGroupCreateError(''));
   $('group-create-form').addEventListener('submit', async (event) => {
     event.preventDefault();
-    const name = $('group-name').value.trim();
+    const dialog = $('group-create-dialog');
+    const input = $('group-name');
+    const name = input.value.trim();
     const uid = cloudUid;
-    if (!uid || !name) return;
     const button = $('group-create-submit');
-    if (button.disabled) return;
+    const cancel = $('group-create-cancel');
+    if (!uid || !dialog.open || button.disabled) return;
+    if (!name) {
+      showGroupCreateError('Ingresá el nombre del grupo.');
+      input.focus();
+      return;
+    }
+    showGroupCreateError('');
     button.disabled = true;
+    cancel.disabled = true;
+    input.readOnly = true;
     try {
       const group = await cloud.createGroup(uid, name);
       if (uid !== cloudUid) return;
       if (!groups.some(({ id }) => id === group.id)) groups = [...groups, group];
-      $('group-name').value = '';
-      setGroupForm('create', false);
-      if (showingGroups) {
+      if (dialog.open) {
+        dialog.close();
         writeRoute({ page: 'grupos', group: group.id });
         renderNavigation();
-        showGroupStatus(`Creaste «${name}».`);
+        $('group-title').focus({ preventScroll: true });
       }
+      showGroupStatus(`Creaste «${name}».`);
     } catch {
-      if (uid === cloudUid) showGroupStatus('No se pudo crear el grupo.', true);
-    } finally { button.disabled = false; }
+      if (uid === cloudUid && dialog.open) showGroupCreateError('No se pudo crear el grupo. Volvé a intentar.');
+    } finally {
+      button.disabled = false;
+      cancel.disabled = false;
+      input.readOnly = false;
+    }
   });
 
   function showGroupInviteError(message) {
@@ -4048,7 +4089,7 @@
       if (saved) rememberSavedPlan(saved, id);
       if (id !== selectedGroupId) return;
       if (saved) {
-        setGroupForm('copy', false);
+        setGroupCopyForm(false);
         showGroupStatus(`Copiaste «${name}» al grupo.`);
         $('group-copy-toggle').focus();
       } else showGroupStatus(`El grupo ya tiene un plan llamado «${name}».`, true);

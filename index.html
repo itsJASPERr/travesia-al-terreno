@@ -43,7 +43,7 @@
   .topbar[data-section="planner"] .brand { display: none; }
   .brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--pine); color: #e9efce; }
   .header-plan { grid-column: 2; display: grid; place-items: center; min-width: 0; }
-  #planner-back .icon { transform: rotate(180deg); }
+  #planner-back .icon, #group-header-back .icon { transform: rotate(180deg); }
   #current-plan-name { max-width: 100%; min-height: 44px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #current-plan-name:not(:disabled) { cursor: pointer; }
   #current-plan-name:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
@@ -55,7 +55,8 @@
   .header-actions { grid-column: -2 / -1; justify-self: end; }
   .header-actions .quick-icon { width: 36px; padding-inline: 0; }
   #account-online { text-decoration: none; }
-  #navigation-trigger, #planner-back { width: 44px; height: 44px; flex: none; }
+  #navigation-trigger, #planner-back, #group-header-back { width: 44px; height: 44px; flex: none; }
+  #group-header-back, #header-group-name { display: none; }
   #navigation-menu {
     position: fixed; inset: 0 0 0 auto; width: min(88vw, 350px); max-width: none; height: 100%; max-height: none;
     margin: 0; padding: max(16px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) 14px;
@@ -522,6 +523,16 @@
   }
   @media (max-width: 760px) {
     .topbar { column-gap: 8px; }
+    .topbar[data-section="groups"][data-group-detail] { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+    .topbar[data-section="groups"][data-group-detail] :is(.brand, #group-create-toggle) { display: none; }
+    .topbar[data-section="groups"][data-group-detail] #group-header-back { display: grid; }
+    .topbar[data-section="groups"][data-group-detail] #header-group-name {
+      display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      text-align: center; font: inherit; font-weight: 700; letter-spacing: normal;
+    }
+    #header-group-name:focus { outline: none; }
+    /* Keep the cover height when the name and back link move to the top bar. */
+    .group-hero :is(#group-back, #group-title) { visibility: hidden; }
     .dashboard { display: flex; flex-direction: column; gap: 14px; }
     .column { display: contents; }
     .dashboard > .column > * { width: 100%; }
@@ -601,6 +612,8 @@
 <header class="site-header" id="site-header" data-section="planner">
   <div class="wrap topbar" id="topbar">
     <a class="brand" href="#grupos" aria-label="Travesía al Terreno, inicio"><span class="brand-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5-9-5Z M3 13l9 5 9-5 M3 17l9 5 9-5"/></svg></span><span class="brand-name">Travesía al Terreno</span></a>
+    <a class="icon-button" id="group-header-back" href="#grupos" aria-label="Volver a tus grupos"></a>
+    <h1 id="header-group-name" tabindex="-1"></h1>
     <a class="icon-button" id="planner-back" href="#grupos?personal=1" aria-label="Volver a Mis planes personales"></a>
     <div class="header-plan" id="header-plan">
       <button id="current-plan-name" type="button" aria-live="polite" aria-haspopup="dialog" disabled></button>
@@ -2257,6 +2270,7 @@
     const detail = !invitation && (personal ? personalGroup : group);
     const needsSignIn = Boolean(requestedGroup && !cloudUid && !invitation);
     const page = $('groups-view');
+    $('topbar').toggleAttribute('data-group-detail', Boolean(detail));
     page.classList.toggle('group-detail-page', Boolean(detail));
     page.classList.toggle('invitation-page', Boolean(invitation));
     if (!detail) page.style.removeProperty('--group-color');
@@ -2282,6 +2296,7 @@
       const owner = Boolean(group && group.ownerUid === cloudUid);
       page.style.setProperty('--group-color', personal ? personalGroup.color : themes.get(group.id));
       setText($('group-title'), detail.name);
+      setText($('header-group-name'), detail.name);
       setText($('group-meta'), personal ? personalGroupMeta() : groupMemberCount(group) + (owner ? ' · Administrás este grupo' : ' · Sos miembro'));
       $('group-avatars').innerHTML = personal ? '' : groupAvatarMarkup(group);
       $('group-avatars').hidden = personal;
@@ -2574,9 +2589,10 @@
     }
     refreshGroups();
     if (groupPageChanged) {
-      const title = route.invitation || route.openInvitation ? 'invitation-title' : route.personal ? 'group-title'
+      const groupTitle = $('header-group-name').getClientRects().length ? 'header-group-name' : 'group-title';
+      const title = route.invitation || route.openInvitation ? 'invitation-title' : route.personal ? groupTitle
         : !route.group ? 'group-directory-title' : !cloudUid ? 'groups-sign-in-title'
-        : $('group-detail').hidden ? 'group-unavailable-back' : 'group-title';
+        : $('group-detail').hidden ? 'group-unavailable-back' : groupTitle;
       $(title).focus({ preventScroll: true });
     }
     syncGroupLibraries();
@@ -3559,6 +3575,7 @@
   $('navigation-trigger').innerHTML = icon('menu');
   $('account-summary').insertAdjacentHTML('beforeend', icon('next'));
   $('planner-back').innerHTML = icon('next');
+  $('group-header-back').innerHTML = icon('next');
   $('invitation-mark').innerHTML = icon('people');
   $('invitation-accept').insertAdjacentHTML('beforeend', icon('next'));
   $('invitation-open-group').insertAdjacentHTML('beforeend', icon('next'));
@@ -3774,7 +3791,6 @@
         dialog.close();
         writeRoute({ page: 'grupos', group: group.id });
         renderNavigation();
-        $('group-title').focus({ preventScroll: true });
       }
       showGroupStatus(`Creaste «${name}».`);
     } catch {
